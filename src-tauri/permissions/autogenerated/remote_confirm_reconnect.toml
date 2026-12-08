@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-confirm-reconnect"
+description = "Enables the remote_confirm_reconnect command without any pre-configured scope."
+commands.allow = ["remote_confirm_reconnect"]
+
+[[permission]]
+identifier = "deny-remote-confirm-reconnect"
+description = "Denies the remote_confirm_reconnect command without any pre-configured scope."
+commands.deny = ["remote_confirm_reconnect"]

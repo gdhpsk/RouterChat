@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-interfaces"
+description = "Enables the remote_interfaces command without any pre-configured scope."
+commands.allow = ["remote_interfaces"]
+
+[[permission]]
+identifier = "deny-remote-interfaces"
+description = "Denies the remote_interfaces command without any pre-configured scope."
+commands.deny = ["remote_interfaces"]

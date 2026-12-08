@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-command-output"
+description = "Enables the command_output command without any pre-configured scope."
+commands.allow = ["command_output"]
+
+[[permission]]
+identifier = "deny-command-output"
+description = "Denies the command_output command without any pre-configured scope."
+commands.deny = ["command_output"]

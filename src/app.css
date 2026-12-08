@@ -1,0 +1,135 @@
+/* Root boot, migration, recovery and top-level crash views (P99). Tokens only. */
+
+.rc-boot {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: var(--bg-app);
+  color: var(--text-1);
+  overflow: auto;
+}
+
+.rc-boot-card {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.rc-boot-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.rc-boot-icon {
+  flex: none;
+  width: var(--h-md);
+  height: var(--h-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.rc-boot-icon--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.rc-boot-icon--info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rc-boot-title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-1);
+}
+
+.rc-boot-sub {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+
+.rc-boot-bar {
+  height: var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.rc-boot-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-full);
+  transition: width var(--dur-fast) var(--ease-standard);
+}
+
+.rc-boot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.rc-boot-note {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+}
+
+.rc-boot-note--ok {
+  color: var(--ok);
+}
+
+.rc-boot-note--danger {
+  color: var(--danger);
+}
+
+.rc-boot-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-md);
+}
+
+.rc-boot-confirm-text {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-ui);
+  color: var(--text-1);
+}
+
+.rc-boot-details {
+  max-height: 220px;
+  overflow: auto;
+  padding: var(--sp-3);
+  margin: 0;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-ui);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,0 +1,26 @@
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_txt_1","model":"gpt-5.2","status":"in_progress"}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"ws_1","type":"web_search_call","status":"in_progress"}}
+
+event: response.web_search_call.searching
+data: {"type":"response.web_search_call.searching","output_index":0,"item_id":"ws_1"}
+
+event: response.reasoning_summary_text.delta
+data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_a","output_index":1,"summary_index":0,"delta":"First step."}
+
+event: response.reasoning_summary_text.delta
+data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_a","output_index":1,"summary_index":1,"delta":"Second step."}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":2,"content_index":0,"delta":"RouterChat "}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":2,"content_index":0,"delta":"works offline."}
+
+event: response.output_text.annotation.added
+data: {"type":"response.output_text.annotation.added","item_id":"msg_1","output_index":2,"content_index":0,"annotation_index":0,"annotation":{"type":"url_citation","url":"https://example.com/rc","title":"RouterChat Guide","start_index":0,"end_index":10}}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_txt_1","model":"gpt-5.2","status":"completed","usage":{"input_tokens":45,"output_tokens":19,"input_tokens_details":{"cached_tokens":10},"output_tokens_details":{"reasoning_tokens":7}}}}

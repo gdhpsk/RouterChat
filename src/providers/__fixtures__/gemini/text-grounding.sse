@@ -1,0 +1,3 @@
+data: {"responseId":"gem_txt_1","modelVersion":"gemini-2.5-flash","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"Paris is the capital "}]}}]}
+
+data: {"responseId":"gem_txt_1","modelVersion":"gemini-2.5-flash","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"of France."}]},"finishReason":"STOP","groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://en.wikipedia.org/wiki/Paris","title":"Paris - Wikipedia"}},{"web":{"uri":"https://en.wikipedia.org/wiki/Paris","title":"Duplicate URL"}},{"web":{"uri":"https://paris.example/info","title":"Paris Info"}}]}}],"usageMetadata":{"promptTokenCount":20,"candidatesTokenCount":12,"cachedContentTokenCount":8}}

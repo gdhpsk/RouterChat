@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-view-image"
+description = "Enables the view_image command without any pre-configured scope."
+commands.allow = ["view_image"]
+
+[[permission]]
+identifier = "deny-view-image"
+description = "Denies the view_image command without any pre-configured scope."
+commands.deny = ["view_image"]

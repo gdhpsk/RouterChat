@@ -1,0 +1,8 @@
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_fail_1","model":"gpt-5.2","status":"in_progress"}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":0,"content_index":0,"delta":"Starting..."}
+
+event: response.failed
+data: {"type":"response.failed","response":{"id":"resp_fail_1","model":"gpt-5.2","status":"failed","error":{"code":"server_error","message":"Upstream model runner failed"}}}

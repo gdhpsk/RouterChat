@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-computer-screenshot"
+description = "Enables the computer_screenshot command without any pre-configured scope."
+commands.allow = ["computer_screenshot"]
+
+[[permission]]
+identifier = "deny-computer-screenshot"
+description = "Denies the computer_screenshot command without any pre-configured scope."
+commands.deny = ["computer_screenshot"]

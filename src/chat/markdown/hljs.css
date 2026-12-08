@@ -1,0 +1,24 @@
+/* Syntax colours for highlight.js class names (port of v0.3 hljs.css), built only from design tokens so both
+   themes and every accent stay consistent. Scoped to chat code blocks. */
+.md-codeblock {
+  --hl-keyword: var(--accent);
+  --hl-string: var(--ok);
+  --hl-number: var(--warn);
+  --hl-comment: var(--text-3);
+  --hl-title: var(--info);
+  --hl-attr: color-mix(in srgb, var(--warn) 70%, var(--danger));
+  --hl-built: color-mix(in srgb, var(--info) 55%, var(--ok));
+  --hl-meta: var(--danger);
+}
+.md-codeblock .hljs-keyword, .md-codeblock .hljs-selector-tag, .md-codeblock .hljs-type, .md-codeblock .hljs-doctag { color: var(--hl-keyword); }
+.md-codeblock .hljs-string, .md-codeblock .hljs-regexp, .md-codeblock .hljs-addition, .md-codeblock .hljs-template-tag, .md-codeblock .hljs-char { color: var(--hl-string); }
+.md-codeblock .hljs-number, .md-codeblock .hljs-literal, .md-codeblock .hljs-symbol, .md-codeblock .hljs-bullet { color: var(--hl-number); }
+.md-codeblock .hljs-comment, .md-codeblock .hljs-quote { color: var(--hl-comment); font-style: italic; }
+.md-codeblock .hljs-title, .md-codeblock .hljs-section, .md-codeblock .hljs-title.function_, .md-codeblock .hljs-function .hljs-title { color: var(--hl-title); }
+.md-codeblock .hljs-attr, .md-codeblock .hljs-attribute, .md-codeblock .hljs-variable, .md-codeblock .hljs-template-variable, .md-codeblock .hljs-property, .md-codeblock .hljs-params { color: var(--hl-attr); }
+.md-codeblock .hljs-built_in, .md-codeblock .hljs-name, .md-codeblock .hljs-selector-class, .md-codeblock .hljs-selector-id, .md-codeblock .hljs-title.class_ { color: var(--hl-built); }
+.md-codeblock .hljs-meta, .md-codeblock .hljs-deletion, .md-codeblock .hljs-tag, .md-codeblock .hljs-link, .md-codeblock .hljs-subst { color: var(--hl-meta); }
+.md-codeblock .hljs-addition { background: var(--diff-add-bg); }
+.md-codeblock .hljs-deletion { background: var(--diff-del-bg); }
+.md-codeblock .hljs-emphasis { font-style: italic; }
+.md-codeblock .hljs-strong { font-weight: var(--fw-semibold); }

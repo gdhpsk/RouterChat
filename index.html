@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RouterChat</title>
+    <style>
+      html, body, #root { height: 100%; margin: 0; background: #161616; color: #ececea; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+      html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background: #f7f7f5; color: #1b1b18; }
+      .rc-skel { display: flex; flex-direction: column; height: 100%; }
+      .rc-skel-bar { height: 36px; border-bottom: 1px solid rgba(255, 255, 255, .06); background: #161616; flex: none; }
+      .rc-skel-body { display: flex; flex: 1; min-height: 0; }
+      .rc-skel-side { width: 248px; background: #111111; border-right: 1px solid rgba(255, 255, 255, .06); padding: 12px; box-sizing: border-box; flex: none; }
+      .rc-skel-main { flex: 1; background: #161616; }
+      .rc-skel-pill { height: 28px; border-radius: 6px; background: rgba(255, 255, 255, .05); margin-bottom: 8px; }
+      html[data-theme="light"] .rc-skel-bar, html[data-theme="light"] .rc-skel-main { background: #f7f7f5; border-color: rgba(20, 20, 15, .06); }
+      html[data-theme="light"] .rc-skel-side { background: #efefec; border-color: rgba(20, 20, 15, .06); }
+      html[data-theme="light"] .rc-skel-pill { background: rgba(20, 20, 15, .06); }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="rc-skel" aria-hidden="true">
+        <div class="rc-skel-bar"></div>
+        <div class="rc-skel-body">
+          <div class="rc-skel-side">
+            <div class="rc-skel-pill"></div>
+            <div class="rc-skel-pill" style="width: 72%"></div>
+            <div class="rc-skel-pill" style="width: 58%"></div>
+          </div>
+          <div class="rc-skel-main"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

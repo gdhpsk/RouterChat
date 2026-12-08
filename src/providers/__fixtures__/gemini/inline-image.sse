@@ -1,0 +1,3 @@
+data: {"responseId":"gem_img_1","modelVersion":"gemini-2.5-flash-image","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"Drafting image.","thought":true},{"inlineData":{"mimeType":"image/png","data":"dGhvdWdodF9pbWc="},"thought":true}]}}]}
+
+data: {"responseId":"gem_img_1","modelVersion":"gemini-2.5-flash-image","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"Here is your icon:"},{"inlineData":{"mimeType":"image/png","data":"iVBORw0KGgo="}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":15,"candidatesTokenCount":25,"thoughtsTokenCount":4}}

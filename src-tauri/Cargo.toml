@@ -1,0 +1,88 @@
+[package]
+name = "routerchat"
+version = "1.0.0"
+description = "Desktop chat and agent app for OpenRouter and other model providers"
+edition = "2021"
+rust-version = "1.92"
+resolver = "3"
+
+[lib]
+name = "routerchat_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }   # keep the version already in Cargo.lock (matches tauri 2.12)
+
+[dependencies]
+# tauri stays on 2.12.x to match @tauri-apps/api ~2.12 and @tauri-apps/cli ~2.12 (CLI rejects mismatched minors)
+tauri = { version = "~2.12", features = ["tray-icon", "image-png"] }
+tauri-plugin-opener = "~2.7"      # 2.7.3 in the current lock
+tauri-plugin-dialog = "~2.6"      # 2.6.0 in the current lock; JS @tauri-apps/plugin-dialog ~2.6
+# New plugins (P00): newest release whose tauri requirement is satisfied by 2.12.x and that builds on rustc 1.92.
+tauri-plugin-notification = "~2.8"   # 2.8.x requires tauri ^2.12
+tauri-plugin-window-state = "=2.5.0" # 2.5.1 requires tauri ^2.13 and rustc 1.94
+tauri-plugin-updater = "~2.14"       # 2.14.x requires tauri ^2.12
+tauri-plugin-process = "~2.4"        # 2.4.x requires tauri ^2.12
+tauri-plugin-autostart = "~2.7"      # 2.7.x requires tauri ^2.12
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "time", "io-util", "rt", "macros", "sync", "net", "fs"] }
+ignore = "0.4"
+globset = "0.4"
+regex = "1"
+dunce = "1"
+base64 = "0.22"
+pdf-extract = "0.7"
+calamine = "0.26"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "native-tls-alpn", "gzip", "brotli", "http2"] }
+png = "0.18"
+jpeg-encoder = "0.6"
+portable-pty = "0.9"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
+if-addrs = "0.15"
+getrandom = "0.3"
+sha2 = "0.10"
+subtle = "2.6"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "~2.5"   # 2.5.x requires tauri ^2.12
+tauri-plugin-global-shortcut = "~2.4"   # 2.4.x requires tauri ^2.12
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_HiDpi", "Win32_System_Power", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security",
+] }
+keyring = { version = "=3.6.3", features = ["windows-native"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tokio-tungstenite = "0.29"
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true
+
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.jpeg-encoder]
+opt-level = 3
+[profile.release.package.regex-automata]
+opt-level = 3
+[profile.release.package.lopdf]
+opt-level = 3
+[profile.release.package.pdf-extract]
+opt-level = 3
+[profile.release.package.ignore]
+opt-level = 3
+[profile.release.package.routerchat]
+opt-level = 3

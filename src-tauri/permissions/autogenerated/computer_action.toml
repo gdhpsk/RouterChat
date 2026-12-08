@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-computer-action"
+description = "Enables the computer_action command without any pre-configured scope."
+commands.allow = ["computer_action"]
+
+[[permission]]
+identifier = "deny-computer-action"
+description = "Denies the computer_action command without any pre-configured scope."
+commands.deny = ["computer_action"]

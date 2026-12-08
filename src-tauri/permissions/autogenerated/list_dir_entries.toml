@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-dir-entries"
+description = "Enables the list_dir_entries command without any pre-configured scope."
+commands.allow = ["list_dir_entries"]
+
+[[permission]]
+identifier = "deny-list-dir-entries"
+description = "Denies the list_dir_entries command without any pre-configured scope."
+commands.deny = ["list_dir_entries"]

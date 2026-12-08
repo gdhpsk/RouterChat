@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-net-stream"
+description = "Enables the net_stream command without any pre-configured scope."
+commands.allow = ["net_stream"]
+
+[[permission]]
+identifier = "deny-net-stream"
+description = "Denies the net_stream command without any pre-configured scope."
+commands.deny = ["net_stream"]

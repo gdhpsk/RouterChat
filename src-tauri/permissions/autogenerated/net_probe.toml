@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-net-probe"
+description = "Enables the net_probe command without any pre-configured scope."
+commands.allow = ["net_probe"]
+
+[[permission]]
+identifier = "deny-net-probe"
+description = "Denies the net_probe command without any pre-configured scope."
+commands.deny = ["net_probe"]

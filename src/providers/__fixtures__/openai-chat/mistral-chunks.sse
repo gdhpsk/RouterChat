@@ -1,0 +1,10 @@
+data: {"id":"m1","object":"chat.completion.chunk","created":1765000000,"model":"magistral-medium-2509","choices":[{"index":0,"delta":{"role":"assistant","content":[{"type":"thinking","thinking":[{"type":"text","text":"Step one."}]}]},"finish_reason":null}]}
+
+data: {"id":"m1","object":"chat.completion.chunk","created":1765000000,"model":"magistral-medium-2509","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" Step two."}]}]},"finish_reason":null}]}
+
+data: {"id":"m1","object":"chat.completion.chunk","created":1765000000,"model":"magistral-medium-2509","choices":[{"index":0,"delta":{"content":[{"type":"text","text":"Final answer"}]},"finish_reason":null}]}
+
+data: {"id":"m1","object":"chat.completion.chunk","created":1765000000,"model":"magistral-medium-2509","choices":[{"index":0,"delta":{"content":"."},"finish_reason":"stop"}],"usage":{"prompt_tokens":7,"total_tokens":19,"completion_tokens":12}}
+
+data: [DONE]
+

@@ -1,0 +1,12 @@
+data: {"id":"x1","model":"deepseek-r1-distill","choices":[{"index":0,"delta":{"role":"assistant","content":"<thi"},"finish_reason":null}]}
+
+data: {"id":"x1","model":"deepseek-r1-distill","choices":[{"index":0,"delta":{"content":"nk>I should "},"finish_reason":null}]}
+
+data: {"id":"x1","model":"deepseek-r1-distill","choices":[{"index":0,"delta":{"content":"greet.</th"},"finish_reason":null}]}
+
+data: {"id":"x1","model":"deepseek-r1-distill","choices":[{"index":0,"delta":{"content":"ink>\n\nHi there"},"finish_reason":null}]}
+
+data: {"id":"x1","model":"deepseek-r1-distill","choices":[{"index":0,"delta":{"content":"! I can write <think> tags too."},"finish_reason":"stop"}]}
+
+data: [DONE]
+

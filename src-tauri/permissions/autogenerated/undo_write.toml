@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-undo-write"
+description = "Enables the undo_write command without any pre-configured scope."
+commands.allow = ["undo_write"]
+
+[[permission]]
+identifier = "deny-undo-write"
+description = "Denies the undo_write command without any pre-configured scope."
+commands.deny = ["undo_write"]

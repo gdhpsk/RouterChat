@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-audit"
+description = "Enables the remote_audit command without any pre-configured scope."
+commands.allow = ["remote_audit"]
+
+[[permission]]
+identifier = "deny-remote-audit"
+description = "Denies the remote_audit command without any pre-configured scope."
+commands.deny = ["remote_audit"]

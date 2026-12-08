@@ -1,0 +1,150 @@
+/* Quick-ask window (P07, SPEC §2.16). Tokens only; class prefix qk-. */
+
+.qk-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-raised);
+  color: var(--text-1);
+  /* the undecorated window keeps the Windows 11 frame (shadow + rounded corners), so no border here */
+  overflow: hidden;
+}
+
+.qk-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--h-lg);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-bottom: var(--sp-px) solid var(--border-subtle);
+  flex: none;
+}
+
+.qk-model {
+  min-width: 0;
+  max-width: 60%;
+}
+
+.qk-drag {
+  flex: 1;
+  align-self: stretch;
+}
+
+.qk-input {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+  flex: none;
+}
+
+.qk-input-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: none;
+  padding-bottom: var(--sp-0-5);
+}
+
+.qk-textarea {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font-size: var(--fs-base);
+  line-height: var(--lh-ui);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+  resize: none;
+}
+
+.qk-textarea:focus,
+.qk-textarea:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.qk-answer {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  border-top: var(--sp-px) solid var(--border-subtle);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+
+.qk-turn {
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: var(--sp-px) solid var(--border-subtle);
+}
+
+.qk-question {
+  margin: 0 0 var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qk-markdown {
+  overflow-wrap: anywhere;
+}
+
+.qk-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.qk-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--sp-px) solid var(--danger-border);
+  border-radius: var(--r-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.qk-error > svg {
+  flex: none;
+  margin-top: var(--sp-0-5);
+}
+
+.qk-hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.qk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  height: var(--h-lg);
+  padding: 0 var(--sp-2) 0 var(--sp-4);
+  border-top: var(--sp-px) solid var(--border-subtle);
+  flex: none;
+}
+
+.qk-muted {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

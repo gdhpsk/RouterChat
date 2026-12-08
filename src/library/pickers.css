@@ -1,0 +1,212 @@
+/* P14 slot components that render inside other packages' views (entry CSS). Prefix lb-. */
+
+.lb-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lb-link:hover {
+  color: var(--accent-hover);
+}
+
+/* assistant chip (chat empty state) */
+.lb-pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  height: var(--h-sm);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  max-width: 100%;
+  transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.lb-pick-chip:hover,
+.lb-pick-chip[aria-expanded="true"] {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+.lb-pick-chip.is-set {
+  color: var(--text-1);
+  border-color: var(--border);
+}
+.lb-pick-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-pick-emoji {
+  line-height: 1;
+}
+
+/* inline assistant list (compact) */
+.lb-alist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.lb-alist-search {
+  height: var(--h-sm);
+  margin: 0 var(--sp-1);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-sunken);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.lb-alist-rows {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: var(--sp-0-5);
+}
+.lb-alist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--h-md);
+  padding: var(--sp-1) var(--sp-2);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-alist-row:hover {
+  background: var(--bg-hover);
+}
+.lb-alist-row.is-current {
+  background: var(--bg-selected);
+}
+.lb-alist-emoji {
+  flex: none;
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+.lb-alist-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.lb-alist-name {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.lb-alist-desc {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-alist-check {
+  flex: none;
+  color: var(--accent);
+}
+.lb-alist-empty {
+  padding: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+/* prompt picker */
+.lb-ppick {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lb-ppick-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  margin: 0 var(--sp-1) var(--sp-1);
+  padding: 0 var(--sp-2);
+  height: var(--h-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-sunken);
+  color: var(--text-3);
+}
+.lb-ppick-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.lb-ppick-search:focus-within {
+  box-shadow: var(--focus-ring);
+}
+.lb-ppick-list {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: var(--sp-0-5);
+}
+.lb-ppick-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0-5);
+  padding: var(--sp-1-5) var(--sp-2);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.lb-ppick-row.is-active {
+  background: var(--bg-hover);
+}
+.lb-ppick-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1-5);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-1);
+}
+.lb-ppick-short {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.lb-ppick-desc {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-ppick-none,
+.lb-ppick-empty {
+  padding: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.lb-ppick-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1-5);
+}

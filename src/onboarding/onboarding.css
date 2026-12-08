@@ -1,0 +1,80 @@
+/* Onboarding (P12, prefix ob-) and the Getting started card. Tokens only (§2.20). */
+
+.ob-page { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg-app); overflow-y: auto; }
+.ob-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-6); position: sticky; top: 0; background: var(--bg-app); z-index: var(--z-sticky); }
+.ob-dots { display: flex; gap: var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.ob-dot { width: var(--sp-2); height: var(--sp-2); border-radius: var(--r-full); background: var(--border-strong); transition: width var(--dur-base) var(--ease-standard), background var(--dur-base) var(--ease-standard); }
+.ob-dot.is-done { background: var(--accent); opacity: 0.6; }
+.ob-dot.is-current { width: var(--sp-6); background: var(--accent); }
+.ob-main { flex: 1; display: flex; justify-content: center; padding: var(--sp-6) var(--sp-6) var(--sp-12); }
+
+.ob-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-4); width: 100%; max-width: 560px; margin: auto 0; animation: ob-in var(--dur-slow) var(--ease-out); }
+.ob-step--wide { max-width: 860px; }
+@keyframes ob-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ob-hero { margin: 0; text-align: center; font-size: var(--fs-3xl); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: var(--lh-tight); color: var(--text-1); }
+.ob-title { margin: 0; text-align: center; font-size: var(--fs-2xl); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: var(--lh-tight); color: var(--text-1); }
+.ob-sub { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--text-2); line-height: var(--lh-ui); }
+.ob-center { text-align: center; display: flex; justify-content: center; }
+.ob-muted { color: var(--text-2); font-size: var(--fs-xs); line-height: var(--lh-ui); }
+.ob-warn { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--warn); font-size: var(--fs-xs); }
+.ob-grow { flex: 1; }
+.ob-label { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-2); }
+.ob-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
+
+.ob-panel { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); background: var(--bg-surface); }
+.ob-keyfoot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; margin: 0 calc(var(--sp-2) * -1); }
+.ob-keysaved { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--h-lg); }
+.ob-keysaved-text { flex: 1; display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1-5); color: var(--ok); font-size: var(--fs-sm); }
+.ob-keysaved-text .ui-mono { color: var(--text-1); }
+
+.ob-banner { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--warn-border); border-radius: var(--r-md); background: var(--warn-bg); color: var(--text-1); font-size: var(--fs-sm); }
+.ob-banner > svg { color: var(--warn); flex: none; }
+.ob-banner-text { flex: 1; min-width: 200px; line-height: var(--lh-ui); }
+
+.ob-locals { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
+.ob-local { display: inline-flex; align-items: center; gap: var(--sp-1-5); height: var(--h-sm); padding: 0 var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-surface); color: var(--text-1); font-size: var(--fs-sm); cursor: pointer; }
+.ob-local:hover { border-color: var(--accent-border); }
+.ob-local.is-on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+
+.ob-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+.ob-mode { display: flex; flex-direction: column; gap: var(--sp-1-5); padding: var(--sp-5); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); background: var(--bg-surface); }
+.ob-mode-icon { display: inline-flex; align-items: center; justify-content: center; width: var(--h-lg); height: var(--h-lg); border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); }
+.ob-mode-title { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-1); }
+.ob-mode-text { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-ui); }
+
+.ob-models { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.ob-model { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-height: 104px; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-surface); color: var(--text-1); text-align: left; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
+.ob-model:hover { border-color: var(--accent-border); }
+.ob-model.is-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.ob-model-kind { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--accent); }
+.ob-model-name { font-size: var(--fs-md); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ob-model-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--text-2); }
+.ob-model--skeleton { cursor: default; border-color: var(--border-subtle); background: var(--bg-subtle); animation: ob-pulse 1.4s ease-in-out infinite; }
+@keyframes ob-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+.ob-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.ob-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1-5); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-surface); color: var(--accent); text-align: left; cursor: pointer; }
+.ob-choice:hover:not(:disabled) { border-color: var(--accent-border); background: var(--accent-soft); }
+.ob-choice:disabled { opacity: 0.6; cursor: progress; }
+.ob-choice-title { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-1); }
+.ob-quick-row { display: flex; align-items: center; gap: var(--sp-3); }
+.ob-quick-row > div { flex: 1; }
+.ob-quick-title { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-1); }
+
+/* ───────── getting started (sidebar footer) */
+.ob-gs { display: flex; flex-direction: column; gap: var(--sp-1-5); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-subtle); border-radius: var(--r-md); background: var(--bg-surface); }
+.ob-gs-head { display: flex; align-items: center; gap: var(--sp-2); }
+.ob-gs-title { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-1); }
+.ob-gs-bar { height: var(--sp-0-5); border-radius: var(--r-full); background: var(--bg-sunken); overflow: hidden; }
+.ob-gs-bar > span { display: block; height: 100%; background: var(--accent); transition: width var(--dur-base) var(--ease-standard); }
+.ob-gs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ob-gs-item { display: flex; align-items: center; gap: var(--sp-1-5); width: 100%; padding: var(--sp-0-5) var(--sp-1); border: 0; border-radius: var(--r-xs); background: transparent; color: var(--text-1); font-size: var(--fs-xs); text-align: left; cursor: pointer; }
+.ob-gs-item:hover { background: var(--bg-hover); }
+.ob-gs-item.is-done { color: var(--text-3); }
+.ob-gs-item.is-done svg { color: var(--ok); }
+.ob-gs-item.is-done span { text-decoration: line-through; }
+
+@media (max-width: 720px) {
+  .ob-modes, .ob-choices { grid-template-columns: minmax(0, 1fr); }
+  .ob-models { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

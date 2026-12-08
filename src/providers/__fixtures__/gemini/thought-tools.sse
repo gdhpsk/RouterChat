@@ -1,0 +1,5 @@
+data: {"responseId":"gem_1","modelVersion":"gemini-2.5-pro","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"Thinking about Paris.","thought":true}]}}]}
+
+data: {"responseId":"gem_1","modelVersion":"gemini-2.5-pro","candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"Looking up Paris.","thoughtSignature":"sig_gem_text"},{"functionCall":{"id":"fc_gem_1","name":"get_weather","args":{"city":"Paris"}},"thoughtSignature":"sig_gem_call"}]}}]}
+
+data: {"responseId":"gem_1","modelVersion":"gemini-2.5-pro","candidates":[{"index":0,"finishReason":"STOP","groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://weather.example/paris","title":"Paris Weather"}}]}}],"usageMetadata":{"promptTokenCount":40,"candidatesTokenCount":18,"thoughtsTokenCount":10,"cachedContentTokenCount":5}}
