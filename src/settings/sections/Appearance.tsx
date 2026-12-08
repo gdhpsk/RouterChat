@@ -211,7 +211,7 @@ export default function AppearanceSection(): JSX.Element {
           id="appearance-artifacts"
           label="Open Artifacts automatically"
           description="Show the Artifacts pane when a reply creates its first artifact."
-          control={<Switch checked={s.artifactsAutoOpen} onChange={(v) => updateSettings({ artifactsAutoOpen: v })} label="Open Artifacts automatically" />}
+          control={<Switch checked={s.artifactsAutoOpen} onChange={(v) => updateSettings({ artifactsAutoOpen: v })} ariaLabel="Open Artifacts automatically" />}
         />
       </SettingGroup>
     </div>

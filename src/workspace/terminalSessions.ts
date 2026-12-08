@@ -86,7 +86,7 @@ export function terminalTheme(): ITheme {
   const yellow = resolveColor("var(--warn)", fg);
   const blue = resolveColor("var(--info)", fg);
   const magenta = resolveColor("var(--accent)", fg);
-  const cyan = resolveColor("var(--accent-fg, var(--info))", blue);
+  const cyan = resolveColor("color-mix(in srgb, var(--info) 55%, var(--ok))", blue);
   const muted = resolveColor("var(--text-2)", fg);
   return {
     background: bg,

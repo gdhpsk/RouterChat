@@ -20,7 +20,7 @@ export function QuickAskRecorder(): JSX.Element {
       <span className="st-inline">
         <KeyRecorder value={hotkey} onChange={set} ariaLabel="Quick-ask hotkey" />
         {!hotkey && (
-          <Button size="sm" variant="ghost" onClick={() => set(QUICK_ASK_DEFAULT)}>
+          <Button size="sm" variant="secondary" onClick={() => set(QUICK_ASK_DEFAULT)}>
             Use {QUICK_ASK_DEFAULT}
           </Button>
         )}

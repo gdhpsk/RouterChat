@@ -7,6 +7,7 @@ export interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
+  ariaLabel?: string;
   side?: "right" | "left";
   /** default --sheet-w */
   width?: number;
@@ -23,9 +24,10 @@ export function Sheet(p: SheetProps): JSX.Element | null {
   );
 }
 
-function SheetPanel({ onClose, title, side = "right", width, children, footer }: SheetProps) {
+function SheetPanel({ onClose, title, ariaLabel, side = "right", width, children, footer }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useStableId("ui-sheet-t");
+  const hasTitle = title !== undefined && title !== null && title !== "" && title !== false;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -41,7 +43,8 @@ function SheetPanel({ onClose, title, side = "right", width, children, footer }:
         className={`ui-sheet ui-sheet--${side}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hasTitle ? titleId : undefined}
+        aria-label={!hasTitle ? ariaLabel : undefined}
         tabIndex={-1}
         style={width ? { width: `min(${width}px, 100vw)` } : undefined}
       >

@@ -6,6 +6,7 @@ import { Icon } from "../ui/icons";
 import { Popover } from "../ui/Popover";
 import { TextField } from "../ui/TextField";
 import { toast } from "../ui/registry/toastStore";
+import "./library.css";
 
 /** Small fixed emoji set for assistants and projects (§5 P14). */
 export const EMOJI_CHOICES = [

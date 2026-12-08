@@ -9,6 +9,7 @@ export interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
+  ariaLabel?: string;
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
@@ -28,10 +29,11 @@ export function Dialog(p: DialogProps): JSX.Element | null {
   );
 }
 
-function DialogPanel({ onClose, title, description, children, footer, size = "md", modal = false, initialFocusRef }: DialogProps) {
+function DialogPanel({ onClose, title, ariaLabel, description, children, footer, size = "md", modal = false, initialFocusRef }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useStableId("ui-dlg-t");
   const descId = useStableId("ui-dlg-d");
+  const hasTitle = title !== undefined && title !== null && title !== "" && title !== false;
   useEffect(() => {
     const target = initialFocusRef?.current;
     if (target) {
@@ -55,7 +57,8 @@ function DialogPanel({ onClose, title, description, children, footer, size = "md
         className={`ui-dialog ui-dialog--${size}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hasTitle ? titleId : undefined}
+        aria-label={!hasTitle ? ariaLabel : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
       >

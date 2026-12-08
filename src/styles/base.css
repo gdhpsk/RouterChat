@@ -3,6 +3,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body, #root { height: 100%; }
+#root { position: relative; z-index: 0; }
+#rc-layers { position: relative; z-index: 100; }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 

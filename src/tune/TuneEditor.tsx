@@ -407,7 +407,7 @@ function TuneBody(p: { b: Binding; active: boolean }): JSX.Element {
         warn={b.web && webDropped ? webDropped.reason : null}
       >
         <div className="tn-web">
-          <Switch checked={!!b.web} onChange={(v) => b.setWeb?.(v)} label="Web search" size="sm" />
+          <Switch checked={!!b.web} onChange={(v) => b.setWeb?.(v)} ariaLabel="Web search" size="sm" />
           {engineItem && (
             <span className="tn-web-engine">
               <span className="tn-muted">engine</span>
@@ -435,8 +435,16 @@ function TuneBody(p: { b: Binding; active: boolean }): JSX.Element {
       <div className="tn-head">
         {conversation && b.convId ? (
           <span className="tn-assistant">
-            <span className="tn-muted">Assistant:</span>
-            <Slot id="assistant-picker" props={{ convId: b.convId, compact: true }} fallback={<AssistantName convId={b.convId} />} />
+            <Slot
+              id="assistant-picker"
+              props={{ convId: b.convId }}
+              fallback={
+                <>
+                  <span className="tn-muted">Assistant:</span>
+                  <AssistantName convId={b.convId} />
+                </>
+              }
+            />
           </span>
         ) : (
           <span className="tn-muted">{b.mode === "defaults" ? "Default values for new chats" : "Assistant values"}</span>

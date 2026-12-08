@@ -78,7 +78,7 @@ function ServerCard(p: { server: McpServerConfig; state: McpServerState | undefi
           )}
         </div>
         <span className="st-card-status">{status === "connecting" ? <Spinner size={12} label="Connecting" /> : statusText}</span>
-        <Switch checked={s.enabled} onChange={(v) => update({ enabled: v })} label={`Enable ${s.name}`} />
+        <Switch checked={s.enabled} onChange={(v) => update({ enabled: v })} ariaLabel={`Enable ${s.name}`} />
       </header>
       <div className="st-card-row st-muted ui-mono st-ellipsis" title={serverSummary(s)}>
         {s.transport === "http" ? "http · " : "stdio · "}

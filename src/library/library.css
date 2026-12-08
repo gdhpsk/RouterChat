@@ -376,6 +376,9 @@
   border-radius: var(--r-lg);
   background: var(--bg-surface);
 }
+.lb-mem-add.is-disabled {
+  opacity: 0.55;
+}
 .lb-mem-add-row {
   display: flex;
   align-items: center;

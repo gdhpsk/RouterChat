@@ -46,7 +46,7 @@ export default function ComputerSection(): JSX.Element {
           id="computer-hide"
           label="Minimize while working"
           description="RouterChat gets out of the way while the model uses the computer; it comes back to ask for approval and when done."
-          control={<Switch checked={c.hideWindow} onChange={(v) => set({ hideWindow: v })} label="Minimize while working" />}
+          control={<Switch checked={c.hideWindow} onChange={(v) => set({ hideWindow: v })} ariaLabel="Minimize while working" />}
         />
         <SettingRow
           id="computer-settle"

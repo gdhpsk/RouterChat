@@ -213,10 +213,12 @@ function ComboPop(p: {
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setCursor((c) => Math.min(c + 1, flat.length - 1));
+      if (!flat.length) return;
+      setCursor((c) => Math.max(0, Math.min(c + 1, flat.length - 1)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setCursor((c) => Math.max(c - 1, 0));
+      if (!flat.length) return;
+      setCursor((c) => Math.max(0, Math.min(c - 1, flat.length - 1)));
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (flat[cursor] !== undefined) {

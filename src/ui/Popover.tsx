@@ -41,13 +41,18 @@ export function useFloating(floatRef: RefObject<HTMLElement>, getAnchor: () => R
   });
   useEffect(() => {
     const el = floatRef.current;
-    const onWin = () => update();
-    window.addEventListener("resize", onWin);
-    window.addEventListener("scroll", onWin, true);
+    const onResize = () => update();
+    const onScroll = (e: Event) => {
+      const cur = floatRef.current;
+      if (cur && e.target instanceof Node && cur.contains(e.target)) return;
+      update();
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, true);
     const un = el && typeof ResizeObserver !== "undefined" ? observeResize(el, () => update()) : null;
     return () => {
-      window.removeEventListener("resize", onWin);
-      window.removeEventListener("scroll", onWin, true);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll, true);
       un?.();
     };
   }, [floatRef, update]);

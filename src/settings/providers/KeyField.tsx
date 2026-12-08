@@ -129,11 +129,11 @@ export function KeyField(p: KeyFieldProps): JSX.Element {
           onChange={(e) => dispatch({ type: "input", value: e.target.value })}
           onPaste={onPaste}
         />
-        <Button type="submit" size={p.size === "lg" ? "md" : "sm"} variant="primary" loading={busy} disabled={!value.trim() || busy}>
+        <Button type="submit" size={p.size ?? "sm"} variant="primary" loading={busy} disabled={!value.trim() || busy}>
           Save
         </Button>
         {p.onCancel && (
-          <Button size={p.size === "lg" ? "md" : "sm"} variant="ghost" onClick={p.onCancel} disabled={busy}>
+          <Button size={p.size ?? "sm"} variant="ghost" onClick={p.onCancel} disabled={busy}>
             Cancel
           </Button>
         )}

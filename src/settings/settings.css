@@ -5,6 +5,7 @@
 .st-nav { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-2); background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle); min-height: 0; overflow-y: auto; }
 .st-back { display: inline-flex; align-items: center; gap: var(--sp-1-5); height: var(--h-md); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; text-align: left; }
 .st-back:hover { background: var(--bg-hover); color: var(--text-1); }
+.st-nav-title { margin: var(--sp-1) var(--sp-2) 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); color: var(--text-1); }
 .st-search { padding: 0 var(--sp-1); }
 .st-search .ui-field { width: 100%; }
 .st-nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-px); }
@@ -84,6 +85,7 @@
 .st-card-row { display: flex; flex-direction: column; gap: var(--sp-1); }
 .st-card-error { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--danger-bg); color: var(--danger); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .st-card-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1); margin: 0 calc(var(--sp-2) * -1) calc(var(--sp-1) * -1); }
+.st-card-url { padding-left: var(--sp-2); }
 .st-badge-wrap { display: inline-flex; border-radius: var(--r-xs); }
 .st-keyfield { display: flex; flex-direction: column; gap: var(--sp-1); }
 .st-keyrow { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
@@ -164,6 +166,8 @@
 .st-chart-bar.is-hover { opacity: 1; }
 .st-chart-x { position: relative; height: var(--sp-4); margin-top: var(--sp-1); }
 .st-chart-x span { position: absolute; transform: translateX(-50%); font-size: var(--fs-2xs); color: var(--text-3); white-space: nowrap; }
+.st-chart-x span:first-child { transform: translateX(0); }
+.st-chart-x span:last-child:not(:first-child) { transform: translateX(-100%); }
 .st-breakdown-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); scroll-margin: var(--sp-8); }
 .st-breakdowns { display: flex; flex-direction: column; gap: var(--sp-4); margin-bottom: var(--sp-6); }
 .st-breakdown { display: flex; flex-direction: column; gap: var(--sp-1); align-items: flex-start; }

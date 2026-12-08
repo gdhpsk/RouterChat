@@ -142,7 +142,7 @@ export function Gallery(): JSX.Element {
   const [sel, setSel] = useState("med");
   const [combo, setCombo] = useState<string | string[]>("anthropic/claude-sonnet-4.5");
   const [multi, setMulti] = useState<string | string[]>(["openai", "anthropic"]);
-  const [num, setNum] = useState<number | null>(0.7);
+  const [num, setNum] = useState<number | null>(50);
   const [slider, setSlider] = useState(0.7);
   const [key, setKey] = useState<string | null>("Ctrl+Shift+K");
   const [width, setWidth] = useState(260);
@@ -345,7 +345,7 @@ export function Gallery(): JSX.Element {
           </Dialog>
           <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="Delete all chats?" message="This removes every conversation. It can't be undone." confirmLabel="Delete all" danger requireText="DELETE" onConfirm={() => toast.show({ text: "Deleted", tone: "danger" })} />
           <Sheet open={sheet} onClose={() => setSheet(false)} title="Review changes" footer={<Button variant="primary" onClick={() => setSheet(false)}>Allow</Button>}>
-            <DiffView lines={DIFF} path="src\\mcp.ts" />
+            <DiffView lines={DIFF} path="src/mcp.ts" />
           </Sheet>
         </Card>
 
@@ -404,7 +404,7 @@ export function Gallery(): JSX.Element {
             <SettingRow label="Send with Enter" description="Shift+Enter inserts a newline" control={<Switch checked={sw} onChange={setSw} />} />
             <SettingRow label="Thinking" control={<Select ariaLabel="Thinking" value={sel} onChange={setSel} options={[{ value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "med", label: "Medium" }, { value: "high", label: "High", hint: "Slower" }]} />} />
             <SettingRow label="Temperature" control={<Slider ariaLabel="Temperature" value={slider} min={0} max={2} step={0.1} marks={[1]} onChange={setSlider} format={(v) => v.toFixed(1)} />} stacked />
-            <SettingRow label="Max steps" control={<NumberField ariaLabel="Max steps" value={num} onChange={setNum} min={0} max={2} step={0.1} />} />
+            <SettingRow label="Max steps" control={<NumberField ariaLabel="Max steps" value={num} onChange={setNum} min={1} max={200} step={1} />} />
             <SettingRow label="Quick ask" control={<KeyRecorder ariaLabel="Quick ask shortcut" value={key} onChange={setKey} />} />
             <SettingRow label="Delete all chats" danger control={<Button variant="danger">Delete…</Button>} />
           </SettingGroup>
@@ -444,12 +444,12 @@ export function Gallery(): JSX.Element {
           <ContrastTable appearance={`${theme}/${accent}/${density}`} />
         </Card>
 
-        <Card title="Simple markdown">
+        <Card title="Simple markdown" wide>
           <SimpleMarkdown text={MD} />
         </Card>
 
         <Card title="Diff view" wide>
-          <DiffView lines={DIFF} path="src\\mcp.ts" maxLines={8} />
+          <DiffView lines={DIFF} path="src/mcp.ts" maxLines={8} />
         </Card>
 
         <Card title="Virtual list (2,000 dynamic rows)" wide>

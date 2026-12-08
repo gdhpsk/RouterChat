@@ -7,7 +7,7 @@ export interface SlotProps {
   "tune-editor": { mode: "conversation" | "defaults" | "assistant"; convId?: string; value?: ParamState; onChange?: (p: ParamState) => void; modelRef?: ModelRef };
   "file-preview": { root: string; path: string };
   "artifact-card": { artifactId: string };
-  "assistant-picker": { convId: string | null; compact?: boolean };
+  "assistant-picker": { convId: string | null; compact?: boolean; onPick?: () => void };
   "prompt-picker": { onPick: (templateId: string) => void };
   /** convId + purpose "conversation" → edits that conversation; otherwise controlled via value/onChange (uses pickModel for "Browse all…") */
   "model-chip": { convId: string | null; purpose?: ModelPurpose; value?: ModelRef | null; onChange?: (ref: ModelRef | null) => void; allowNone?: boolean /* utility: "Same as chat" */ };

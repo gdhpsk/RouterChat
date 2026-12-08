@@ -94,11 +94,11 @@ function ModelCard(p: { refStr: string; model: ModelInfo | undefined; providerLa
       </div>
       {!m && <div className="tn-note">This model isn't in the catalog right now, so its details are unknown.</div>}
       {desc && (
-        <div className={`tn-model-desc${more || !long ? "" : " is-clamped"}`}>
-          {desc}
+        <div className="tn-model-desc-wrap">
+          <div className={`tn-model-desc${more || !long ? "" : " is-clamped"}`}>{desc}</div>
           {long && (
-            <button type="button" className="tn-link" onClick={() => setMore((x) => !x)}>
-              {more ? " Less" : " More"}
+            <button type="button" className="tn-link tn-model-more" onClick={() => setMore((x) => !x)}>
+              {more ? "Less" : "More"}
             </button>
           )}
         </div>
@@ -114,11 +114,14 @@ function ModelCard(p: { refStr: string; model: ModelInfo | undefined; providerLa
           {inputs?.length ? <Fact label="Input">{inputs.join(", ")}</Fact> : null}
           {outputs?.length ? <Fact label="Output">{outputs.join(", ")}</Fact> : null}
           {caps.length > 0 && <Fact label="Supports">{caps.join(", ")}</Fact>}
-          {m.created ? (
-            <Fact label="Released" title={new Date(m.created * 1000).toLocaleString()}>
-              {new Date(m.created * 1000).toLocaleDateString()}
-            </Fact>
-          ) : null}
+          {m.created ? (() => {
+            const ms = m.created > 1e12 ? m.created : m.created * 1000;
+            return (
+              <Fact label="Released" title={new Date(ms).toLocaleString()}>
+                {new Date(ms).toLocaleDateString()}
+              </Fact>
+            );
+          })() : null}
         </dl>
       )}
     </div>

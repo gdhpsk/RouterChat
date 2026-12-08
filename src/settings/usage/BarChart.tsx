@@ -50,11 +50,16 @@ export function BarChart({ days, height = 140 }: { days: DayBucket[]; height?: n
         })}
       </svg>
       <div className="st-chart-x" aria-hidden="true">
-        {ticks.map((t) => (
-          <span key={t} style={{ left: `${((t + 0.5) / n) * 100}%` }}>
-            {dayLabel(days[t]?.day ?? "")}
-          </span>
-        ))}
+        {ticks.map((t, i) => {
+          const isFirst = i === 0;
+          const isLast = i === ticks.length - 1 && ticks.length > 1;
+          const left = isFirst ? "0%" : isLast ? "100%" : `${((t + 0.5) / n) * 100}%`;
+          return (
+            <span key={t} style={{ left }}>
+              {dayLabel(days[t]?.day ?? "")}
+            </span>
+          );
+        })}
       </div>
       <table className="sr-only">
         <caption>Daily spend</caption>

@@ -230,7 +230,7 @@ export default function ModelPicker({ overlay }: { overlay: ModelPickerOverlay }
             Connect more providers…
           </button>
           <span className="mp-grow" />
-          <Button variant="ghost" onClick={closeOverlay}>
+          <Button variant="secondary" onClick={closeOverlay}>
             Cancel
           </Button>
           <Button variant="primary" disabled={!selected && !custom} onClick={() => (selected ? choose(selected.primary.ref) : custom && choose(custom))}>
@@ -318,7 +318,7 @@ export default function ModelPicker({ overlay }: { overlay: ModelPickerOverlay }
                   onClick={() => sortBy(c.key, c.defaultDir)}
                 >
                   {c.label}
-                  {sort.key === c.key && <Icon name={sort.dir === "asc" ? "chevron-down" : "chevron-down"} size={12} className={sort.dir === "asc" ? "mp-sort-asc" : "mp-sort-desc"} />}
+                  {sort.key === c.key && <Icon name="chevron-down" size={12} className={sort.dir === "asc" ? "mp-sort-asc" : "mp-sort-desc"} />}
                 </button>
               ))}
             </div>

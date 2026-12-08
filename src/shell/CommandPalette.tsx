@@ -200,7 +200,19 @@ function PalettePanel() {
   }, [parsed, want, typed, needsIds, recentIds, convById, activeId, commands, models, prompts, assistants, projects, filteredConvIds, msg.items, files.items]);
 
   const flat = useMemo(() => flattenSections(sections), [sections]);
-  useEffect(() => setIndex(flat.length ? 0 : -1), [q, flat.length]);
+  const prevQ = useRef(q);
+  useEffect(() => {
+    if (prevQ.current !== q) {
+      prevQ.current = q;
+      setIndex(flat.length ? 0 : -1);
+      return;
+    }
+    setIndex((cur) => {
+      if (!flat.length) return -1;
+      if (cur < 0) return 0;
+      return Math.min(cur, flat.length - 1);
+    });
+  }, [q, flat.length]);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-i="${index}"]`)?.scrollIntoView({ block: "nearest" });
   }, [index]);

@@ -11,6 +11,7 @@ import { Menu, type MenuItem } from "../ui/Menu";
 import { Popover } from "../ui/Popover";
 import { Switch } from "../ui/Switch";
 import { Slot } from "../ui/registry/slots";
+import { effectiveKeys } from "../ui/registry/keymap";
 import { fuzzyScore } from "../ui/fuzzy";
 import { setConnectors, setImageMode, toggleComputer, toggleConnectorFor, toggleWeb } from "./actions";
 import { resolveConnectors } from "./logic/permission";
@@ -78,7 +79,7 @@ export const PlusMenu = memo(function PlusMenu(p: PlusMenuProps): JSX.Element {
     : [{ id: "mcp-add", label: "Add a connector…", icon: "plus", hint: "GitHub, databases, browsers…", onSelect: () => openSettings("connectors") }];
 
   const items: MenuItem[] = [
-    { id: "files", label: "Add files or photos…", icon: "paperclip", kbd: "Ctrl+U", onSelect: p.onAttach },
+    { id: "files", label: "Add files or photos…", icon: "paperclip", kbd: effectiveKeys("composer.attach")[0], onSelect: p.onAttach },
     ...(conv.mode === "chat"
       ? [{ id: "folder", label: "Add folder context…", icon: "folder", hint: "A file list plus chosen files, read-only", disabled: !isTauri(), onSelect: p.onFolderContext } satisfies MenuItem]
       : []),
@@ -157,11 +158,17 @@ export const PlusMenu = memo(function PlusMenu(p: PlusMenuProps): JSX.Element {
       </Popover>
       <Popover open={pop === "assistant"} onOpenChange={(o) => !o && setPop(null)} anchorRef={btnRef} placement="top-start" width={320} label="Assistant" className="cp-lib-pop">
         <div className="cp-lib-head">Assistant</div>
-        <Slot
-          id="assistant-picker"
-          props={{ convId: conv.id, compact: true }}
-          fallback={<div className="cp-lib-empty">Assistants bundle a model, instructions and tools.</div>}
-        />
+        <div
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('[role="option"]')) setPop(null);
+          }}
+        >
+          <Slot
+            id="assistant-picker"
+            props={{ convId: conv.id, compact: true, onPick: () => setPop(null) }}
+            fallback={<div className="cp-lib-empty">Assistants bundle a model, instructions and tools.</div>}
+          />
+        </div>
         <button
           type="button"
           className="cp-lib-foot"
@@ -184,7 +191,7 @@ export const PlusMenu = memo(function PlusMenu(p: PlusMenuProps): JSX.Element {
                   {s.name}
                 </span>
                 <span className="cp-conn-status">{statusText(s, states[s.id])}</span>
-                <Switch size="sm" checked={selected.includes(s.id)} disabled={!s.enabled} label={`Use ${s.name}`} onChange={() => toggleConnectorFor(conv.id, s.id)} />
+                <Switch size="sm" checked={selected.includes(s.id)} disabled={!s.enabled} ariaLabel={`Use ${s.name}`} onChange={() => toggleConnectorFor(conv.id, s.id)} />
               </div>
             ))}
           </div>

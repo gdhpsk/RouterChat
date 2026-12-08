@@ -59,12 +59,25 @@ export function SettingsPageImpl(): JSX.Element {
   const anchor = page.kind === "settings" ? page.anchor : undefined;
   const current = sections.find((s) => s.id === requested) ?? sections[0];
 
+  const trimmed = query.trim();
   const groups = useMemo(() => {
-    if (!query.trim()) return [];
+    if (!trimmed) return [];
     const internal = sections.map((s) => ({ id: s.id, title: s.title, entries: s.entries }));
-    return searchSettings(query, internal, getSettingsSearchEntries());
-  }, [query, sections]);
+    return searchSettings(trimmed, internal, getSettingsSearchEntries());
+  }, [trimmed, sections]);
   const flat = useMemo(() => flattenHits(groups), [groups]);
+  const navSections = useMemo(() => {
+    if (!trimmed) return sections;
+    const matched = new Set<SettingsSection>();
+    for (const g of groups) {
+      if (g.sectionId) matched.add(g.sectionId);
+    }
+    const q = trimmed.toLowerCase();
+    for (const s of sections) {
+      if (s.title.toLowerCase().includes(q)) matched.add(s.id);
+    }
+    return sections.filter((s) => matched.has(s.id));
+  }, [trimmed, groups, sections]);
 
   useEffect(() => setCursor(0), [query]);
   useEffect(() => {
@@ -111,6 +124,7 @@ export function SettingsPageImpl(): JSX.Element {
           <Icon name="chevron-left" size={16} />
           <span>Back to app</span>
         </button>
+        <h1 className="st-nav-title">Settings</h1>
         <div className="st-search">
           <TextField
             ref={searchRef}
@@ -126,7 +140,7 @@ export function SettingsPageImpl(): JSX.Element {
           />
         </div>
         <ul className="st-nav-list" role="list">
-          {sections.map((s) => (
+          {navSections.map((s) => (
             <li key={s.id}>
               <button
                 type="button"

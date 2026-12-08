@@ -18,6 +18,7 @@ import type { Placement } from "../../ui/position";
 import { Skeleton } from "../../ui/Skeleton";
 import { highlightMatch } from "../../ui/highlight";
 import { useEvent } from "../../ui/hooks";
+import { effectiveKeys } from "../../ui/registry/keymap";
 import { harnessActive } from "../logic/permission";
 import { fitTags, modelFit, type FitNeeds } from "../logic/modelFit";
 import { parseScopedQuery, popoverSections, customRefFromQuery } from "./rank";
@@ -107,12 +108,13 @@ export const ModelChip = memo(function ModelChip(p: ModelChipProps): JSX.Element
   });
 
   const label = ref ? shortModelName(ref, model?.name) : p.allowNone ? "Same as chat" : "Choose a model";
+  const switchKey = effectiveKeys("model.switch")[0];
   const title = warn
     ? fit.noTools
       ? "This model can't use tools"
       : "This model can't see images"
     : ref
-      ? `${model?.name ?? ref} · change model (Ctrl+M)`
+      ? `${model?.name ?? ref} · change model${switchKey ? ` (${switchKey})` : ""}`
       : "Choose a model";
 
   return (
@@ -287,7 +289,7 @@ function ModelPopoverBody({ current, needs, allowNone, onPick, onBrowse }: BodyP
       </div>
       <button type="button" className="mp-pop-foot" onClick={onBrowse}>
         <span>Browse all {models.length ? `${models.length.toLocaleString()} ` : ""}models…</span>
-        <Kbd keys="Ctrl+Shift+M" />
+        {effectiveKeys("model.browse")[0] && <Kbd keys={effectiveKeys("model.browse")[0]} />}
       </button>
     </div>
   );

@@ -32,14 +32,24 @@ export const TitleBar = memo(function TitleBar(p: { compact: boolean }) {
   const pageKind = useUi((s) => s.page.kind);
   const view = useUi((s) => s.view);
   const sidebarOpen = useUi((s) => s.sidebar.open);
+  const railOpen = useShell((s) => s.railOpen);
   const inspectorOpen = useUi((s) => s.inspector.open[s.view]);
   const conv = useConversation(pageKind === "app" ? activeId : null);
   const panes = usePanes(view);
   const unseen = useUnseenPaneActivity(view, activeId, inspectorOpen);
   return (
     <header className="sh-titlebar" data-tauri-drag-region>
-      <IconButton icon="panel-left" label="Toggle sidebar" kbd={kbd("app.toggleSidebar")} active={sidebarOpen} onClick={toggleSidebar} tooltipSide="bottom" />
-      {!p.compact && (
+      {pageKind === "app" && (
+        <IconButton
+          icon="panel-left"
+          label="Toggle sidebar"
+          kbd={kbd("app.toggleSidebar")}
+          active={p.compact ? railOpen : sidebarOpen}
+          onClick={toggleSidebar}
+          tooltipSide="bottom"
+        />
+      )}
+      {(!p.compact || pageKind !== "app") && (
         <div className="sh-brand" data-tauri-drag-region>
           <span className="sh-brand-mark" aria-hidden="true" />
           <span data-tauri-drag-region>RouterChat</span>

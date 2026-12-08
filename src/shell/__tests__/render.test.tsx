@@ -6,10 +6,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Conversation, PendingApproval, PendingQuestion } from "../../core/types";
 import { convStore, runStore, settingsStore, uiStore, initialUiState } from "../../state/stores";
+import { catalogStore } from "../../providers/catalog";
 import { getCommand, getCommands, __resetCommandsForTests } from "../../ui/registry/commands";
+import { registerPane } from "../../ui/registry/panes";
 import { AttentionBar } from "../AttentionBar";
+import { Inspector } from "../Inspector";
 import { Sidebar } from "../Sidebar";
 import { TitleBar } from "../TitleBar";
+import { currentWindowWidth } from "../hooks";
+import { breakpointFor } from "../model/inspector";
+import { patchShell } from "../store";
 import { registerShell, shellEscape } from "../index";
 import { shellCommands } from "../commands";
 
@@ -180,5 +186,137 @@ describe("shell regions render", () => {
     } finally {
       runStore.set(prev);
     }
+  });
+
+  it("title bar: hides toggle-sidebar on full-window pages and keeps brand visible", () => {
+    const prevUi = uiStore.get();
+    try {
+      for (const page of [
+        { kind: "settings", section: "models" } as const,
+        { kind: "settings", section: "appearance" } as const,
+        { kind: "library", tab: "assistants" } as const,
+        { kind: "onboarding", step: 0 } as const,
+      ]) {
+        uiStore.set({ ...prevUi, page });
+        for (const compact of [false, true]) {
+          const html = renderToStaticMarkup(<TitleBar compact={compact} />);
+          expect(html).not.toContain('aria-label="Toggle sidebar"');
+          expect(html).toContain("sh-brand-mark");
+          expect(html).toContain("RouterChat");
+        }
+      }
+    } finally {
+      uiStore.set(prevUi);
+    }
+  });
+
+  it("title bar: narrow Toggle sidebar aria-pressed tracks railOpen, not desktop sidebar.open", () => {
+    const prevUi = uiStore.get();
+    try {
+      uiStore.set({ ...prevUi, page: { kind: "app" }, sidebar: { ...prevUi.sidebar, open: true } });
+      patchShell({ railOpen: false });
+      const closed = renderToStaticMarkup(<TitleBar compact />);
+      expect(closed).toContain('aria-label="Toggle sidebar" aria-pressed="false"');
+
+      patchShell({ railOpen: true });
+      const opened = renderToStaticMarkup(<TitleBar compact />);
+      expect(opened).toContain('aria-label="Toggle sidebar" aria-pressed="true"');
+    } finally {
+      patchShell({ railOpen: false });
+      uiStore.set(prevUi);
+    }
+  });
+
+  it("sidebar: unified split button and offline footer reflects cached model availability", () => {
+    const prevUi = uiStore.get();
+    const prevCat = catalogStore.get();
+    try {
+      uiStore.set({ ...prevUi, online: false });
+      catalogStore.set({ ...prevCat, models: [] });
+      const noModels = renderToStaticMarkup(<Sidebar />);
+      expect(noModels).toContain("sh-new-main");
+      expect(noModels).toContain("sh-new-more");
+      expect(noModels).toContain("Offline · no cached models");
+      expect(noModels).not.toContain("Offline · using cached models");
+
+      catalogStore.set({
+        ...prevCat,
+        models: [
+          {
+            ref: "openrouter:x/y",
+            id: "x/y",
+            providerId: "openrouter",
+            name: "Model X",
+            caps: {
+              input: ["text"],
+              output: ["text"],
+              tools: false,
+              toolChoice: false,
+              parallelTools: false,
+              reasoning: null,
+              structured: null,
+              webSearch: null,
+              promptCaching: null,
+              params: null,
+              source: "default",
+            },
+          },
+        ],
+      });
+      const cached = renderToStaticMarkup(<Sidebar />);
+      expect(cached).toContain("Offline · using cached models");
+    } finally {
+      catalogStore.set(prevCat);
+      uiStore.set(prevUi);
+    }
+  });
+
+  it("inspector: omits empty badge spans and supports wide fullscreen toggle", () => {
+    const prevUi = uiStore.get();
+    const offEmpty = registerPane({
+      id: "test-empty-badge",
+      title: "Empty",
+      icon: "info",
+      modes: ["workspace"],
+      order: 90,
+      badge: () => null,
+      component: () => <div>empty</div>,
+    });
+    const offWide = registerPane({
+      id: "test-wide-badge",
+      title: "Wide",
+      icon: "artifact",
+      modes: ["workspace"],
+      order: 91,
+      wide: true,
+      badge: () => 3,
+      component: () => <div>wide</div>,
+    });
+    try {
+      uiStore.set({
+        ...prevUi,
+        view: "workspace",
+        inspector: {
+          ...prevUi.inspector,
+          open: { ...prevUi.inspector.open, workspace: true },
+          tab: { ...prevUi.inspector.tab, workspace: "test-wide-badge" },
+          fullscreen: true,
+        },
+      });
+      const html = renderToStaticMarkup(<Inspector bp="wide" />);
+      expect(html).toContain("is-full");
+      expect(html).toContain('aria-label="Exit fullscreen (Esc)" aria-pressed="true"');
+      expect(html).toContain('<span class="ui-tab-badge">3</span>');
+      expect(html).not.toContain('<span class="ui-tab-badge"></span>');
+    } finally {
+      offEmpty();
+      offWide();
+      uiStore.set(prevUi);
+    }
+  });
+
+  it("initial window width defaults to desktop wide breakpoint (never 0 / narrow)", () => {
+    expect(currentWindowWidth()).toBe(1280);
+    expect(breakpointFor(currentWindowWidth())).toBe("wide");
   });
 });

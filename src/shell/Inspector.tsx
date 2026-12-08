@@ -1,19 +1,43 @@
 // Right inspector frame (§2.1, §2.7): registered panes per mode, per-mode open/tab state, resizer (320–560 or up to
 // 60 % for wide panes), Fullscreen for wide panes, overlay behaviour below 1280 px, one ErrorBoundary per pane.
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useUi } from "../state/hooks";
 import { setInspector } from "../state/ui";
 import { ErrorBoundary, IconButton, Resizer, Skeleton, Tabs, type TabItem } from "../ui";
 import { effectiveKeys } from "../ui/registry/keymap";
 import { getCommand } from "../ui/registry/commands";
-import { usePaneBadge, usePanes, type PaneDef } from "../ui/registry/panes";
+import { usePanes, type PaneDef } from "../ui/registry/panes";
 import { clamp, CONTENT_MIN, dockedBounds, inspectorBounds, paneShortcut, selectedPane, TABS_COLLAPSE_AT, type Breakpoint } from "./model/inspector";
 import { useWindowWidth } from "./hooks";
 
-function PaneBadge({ def, convId }: { def: PaneDef; convId: string | null }) {
-  const v = usePaneBadge(def, convId);
-  if (v === null || v === undefined || v === "" || v === 0) return null;
-  return <>{v}</>;
+function usePaneBadges(panes: readonly PaneDef[], convId: string | null): Record<string, string | number> {
+  const cache = useRef<Record<string, string | number>>({});
+  const subscribe = useCallback(
+    (fn: () => void) => {
+      const uns: (() => void)[] = [];
+      for (const p of panes) {
+        if (p.subscribe) uns.push(p.subscribe(fn));
+      }
+      return () => {
+        for (const u of uns) u();
+      };
+    },
+    [panes],
+  );
+  const getSnapshot = useCallback(() => {
+    const next: Record<string, string | number> = {};
+    for (const p of panes) {
+      const v = p.badge ? p.badge(convId) : null;
+      if (v !== null && v !== undefined && v !== "" && v !== 0) next[p.id] = v;
+    }
+    const prev = cache.current;
+    const prevKeys = Object.keys(prev);
+    const nextKeys = Object.keys(next);
+    if (prevKeys.length === nextKeys.length && nextKeys.every((k) => prev[k] === next[k])) return prev;
+    cache.current = next;
+    return next;
+  }, [panes, convId]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 const shortcutOf = (id: string) => paneShortcut(id, (cmd) => (getCommand(cmd) ? effectiveKeys(cmd) : null));
@@ -26,6 +50,7 @@ export function Inspector({ bp }: { bp: Breakpoint }) {
   const fullscreen = useUi((s) => s.inspector.fullscreen);
   const activeId = useUi((s) => s.activeId);
   const panes = usePanes(view);
+  const badges = usePaneBadges(panes, activeId);
   const winW = useWindowWidth();
   const sel = selectedPane(panes, remembered);
   const selDef = panes.find((p) => p.id === sel);
@@ -43,9 +68,8 @@ export function Inspector({ bp }: { bp: Breakpoint }) {
   }, [open, sel, view]);
 
   const items = useMemo<TabItem[]>(
-    () =>
-      panes.map((p) => ({ id: p.id, label: p.title, icon: p.icon, badge: <PaneBadge def={p} convId={activeId} /> })),
-    [panes, activeId],
+    () => panes.map((p) => ({ id: p.id, label: p.title, icon: p.icon, badge: badges[p.id] })),
+    [panes, badges],
   );
 
   if (!panes.length || !sel) return null;
@@ -57,20 +81,32 @@ export function Inspector({ bp }: { bp: Breakpoint }) {
   const shown = clamp(w, bounds.min, bounds.max);
   return (
     <>
-      {overlay && open && !isFull && <div className="sh-scrim" aria-hidden="true" onClick={() => setInspector(view, { open: false })} />}
+      {overlay && open && !isFull && <div className="sh-scrim" aria-hidden="true" onClick={() => setInspector(view, { open: false, fullscreen: false })} />}
       <aside className={cls} hidden={!open} style={isFull ? undefined : { width: shown }} aria-label="Inspector">
         {!overlay && !isFull && (
           <Resizer side="right" value={shown} min={bounds.min} max={bounds.max} onChange={setW} onCommit={(px) => setInspector(view, { width: px })} ariaLabel="Resize inspector" />
         )}
         <div className="sh-insp-head">
           <div className="sh-insp-tabs" title={selDef ? `${selDef.title}${shortcutOf(selDef.id) ? ` (${shortcutOf(selDef.id)})` : ""}` : undefined}>
-            <Tabs items={items} value={sel} onChange={(id) => setInspector(view, { tab: id })} size="sm" collapseAt={TABS_COLLAPSE_AT} overflowMenu ariaLabel="Inspector panes" />
+            <Tabs
+              items={items}
+              value={sel}
+              onChange={(id) => {
+                const nextWide = !!panes.find((p) => p.id === id)?.wide;
+                setInspector(view, fullscreen && !nextWide ? { tab: id, fullscreen: false } : { tab: id });
+              }}
+              size="sm"
+              collapseAt={TABS_COLLAPSE_AT}
+              overflowMenu
+              ariaLabel="Inspector panes"
+            />
           </div>
           {wide && (
             <IconButton
-              icon={isFull ? "minimize" : "fullscreen"}
+              icon={isFull ? "restore" : "fullscreen"}
               label={isFull ? "Exit fullscreen (Esc)" : "Fullscreen"}
               size="sm"
+              active={isFull}
               tooltipSide="bottom"
               onClick={() => setInspector(view, { fullscreen: !isFull })}
             />

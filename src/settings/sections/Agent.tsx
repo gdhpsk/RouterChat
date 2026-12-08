@@ -232,7 +232,7 @@ export default function AgentSection(): JSX.Element {
             <Switch
               checked={hooksEnabled}
               onChange={(v) => updateSettings({ hooksEnabled: v })}
-              label="Run lifecycle hooks"
+              ariaLabel="Run lifecycle hooks"
             />
           }
         />
@@ -251,13 +251,13 @@ export default function AgentSection(): JSX.Element {
           id="agent-agentsmd"
           label="Load AGENTS.md / CLAUDE.md"
           description="Adds the folder's project instruction files (AGENTS.md, CLAUDE.md, .cursorrules) to the agent's instructions."
-          control={<Switch checked={loadMd} onChange={(v) => updateSettings({ loadProjectInstructions: v })} label="Load AGENTS.md / CLAUDE.md" />}
+          control={<Switch checked={loadMd} onChange={(v) => updateSettings({ loadProjectInstructions: v })} ariaLabel="Load AGENTS.md / CLAUDE.md" />}
         />
         <SettingRow
           id="agent-mentions"
           label="Attach @mentioned files"
           description="Sends the contents of files you @mention along with the message."
-          control={<Switch checked={mentions} onChange={(v) => updateSettings({ attachMentions: v })} label="Attach @mentioned files" />}
+          control={<Switch checked={mentions} onChange={(v) => updateSettings({ attachMentions: v })} ariaLabel="Attach @mentioned files" />}
         />
         <SettingRow
           id="agent-instructions"

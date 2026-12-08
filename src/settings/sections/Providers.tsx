@@ -142,7 +142,7 @@ export default function ProvidersSection(): JSX.Element {
                 <span className="st-card-name">{d.label}</span>
                 <span className="st-muted">Not detected at {d.defaultBaseUrl}</span>
                 <span className="st-grow" />
-                <Button size="sm" variant="ghost" onClick={() => addBuiltIn(d)}>
+                <Button size="sm" variant="secondary" onClick={() => addBuiltIn(d)}>
                   Add anyway
                 </Button>
               </div>

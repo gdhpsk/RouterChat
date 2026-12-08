@@ -15,17 +15,31 @@ import { patchShell, useShell } from "./store";
 
 const kbd = (id: string) => effectiveKeys(id)[0];
 
-export function SidebarFooter() {
+export function SidebarFooter({ onNavigate }: { onNavigate?: () => void } = {}) {
   return (
     <div className="sh-side-footer">
       <UpdateBanner />
       <GettingStarted />
-      <AccountChip />
-      <button type="button" className="sh-foot-btn" onClick={() => openLibrary()}>
+      <AccountChip onNavigate={onNavigate} />
+      <button
+        type="button"
+        className="sh-foot-btn"
+        onClick={() => {
+          openLibrary();
+          onNavigate?.();
+        }}
+      >
         <Icon name="book" size={16} />
         <span>Library</span>
       </button>
-      <button type="button" className="sh-foot-btn" onClick={() => openSettings()}>
+      <button
+        type="button"
+        className="sh-foot-btn"
+        onClick={() => {
+          openSettings();
+          onNavigate?.();
+        }}
+      >
         <Icon name="settings" size={16} />
         <span>Settings</span>
         {kbd("app.settings") && <Kbd keys={kbd("app.settings") as string} />}
@@ -153,15 +167,16 @@ export function markTip(id: string): void {
 
 /* ───────────────────────── account chip */
 
-function AccountChip() {
+function AccountChip({ onNavigate }: { onNavigate?: () => void }) {
   const online = useUi((s) => s.online);
   const providers = useSettings((s) => s.providers);
   const accounts = useCatalog((s) => s.accounts);
+  const modelCount = useCatalog((s) => s.models.length);
   const enabled = providers.filter((p) => p.enabled);
   const primary = enabled.find((p) => p.id === "openrouter" && accounts[p.id]) ?? enabled.find((p) => accounts[p.id]?.balanceUsd != null) ?? enabled[0];
   const acct = primary ? accounts[primary.id] : null;
   let text: string;
-  if (!online) text = "Offline · using cached models";
+  if (!online) text = modelCount > 0 ? "Offline · using cached models" : "Offline · no cached models";
   else if (!primary) text = "Connect a provider";
   else {
     const bal = acct?.balanceUsd != null ? ` ${fmtCost(acct.balanceUsd)}` : "";
@@ -172,8 +187,17 @@ function AccountChip() {
     <button
       type="button"
       className={`sh-account${online ? "" : " is-offline"}`}
-      onClick={() => openSettings(primary ? "usage" : "providers")}
-      title={online ? "Usage and balances" : "No connection · cloud providers are unavailable; local models still work"}
+      onClick={() => {
+        openSettings(primary ? "usage" : "providers");
+        onNavigate?.();
+      }}
+      title={
+        online
+          ? "Usage and balances"
+          : modelCount > 0
+            ? "No connection · cloud providers are unavailable; local models still work"
+            : "No connection · no cached models available"
+      }
     >
       <span className={`sh-account-dot${online ? (primary ? " is-on" : "") : " is-offline"}`} aria-hidden="true" />
       <span className="sh-ellipsis">{text}</span>

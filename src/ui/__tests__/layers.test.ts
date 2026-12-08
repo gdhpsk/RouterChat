@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createLayerStack, dispatchEscape } from "../registry/layerStack";
+import { BASE_Z, computeLayerZ } from "../registry/layers";
 
 describe("layer stack", () => {
   it("orders layers bottom → top and exposes the top", () => {
@@ -93,5 +94,34 @@ describe("Esc dispatch", () => {
     const s = createLayerStack();
     expect(dispatchEscape(s, () => false)).toBe(false);
     expect(dispatchEscape(s)).toBe(false);
+  });
+});
+
+describe("layer z-index stacking", () => {
+  it("uses base z-indices at top level (parentZ = 0)", () => {
+    expect(computeLayerZ("dropdown", 0)).toBe(BASE_Z.dropdown);
+    expect(computeLayerZ("sheet", 0)).toBe(BASE_Z.sheet);
+    expect(computeLayerZ("dialog", 0)).toBe(BASE_Z.dialog);
+    expect(computeLayerZ("palette", 0)).toBe(BASE_Z.palette);
+    expect(computeLayerZ("toast", 0)).toBe(BASE_Z.toast);
+    expect(computeLayerZ("tooltip", 0)).toBe(BASE_Z.tooltip);
+  });
+
+  it("stacks dropdowns, menus, and nested layers above their enclosing dialog or sheet", () => {
+    const dialogZ = computeLayerZ("dialog", 0);
+    const selectInsideDialogZ = computeLayerZ("dropdown", dialogZ);
+    const submenuInsideDialogZ = computeLayerZ("dropdown", selectInsideDialogZ);
+    expect(selectInsideDialogZ).toBeGreaterThan(dialogZ);
+    expect(submenuInsideDialogZ).toBeGreaterThan(selectInsideDialogZ);
+
+    const sheetZ = computeLayerZ("sheet", 0);
+    const menuInsideSheetZ = computeLayerZ("dropdown", sheetZ);
+    expect(menuInsideSheetZ).toBeGreaterThan(sheetZ);
+  });
+
+  it("keeps toasts and tooltips at least 10 above high parent layers", () => {
+    expect(computeLayerZ("tooltip", 50)).toBe(80);
+    expect(computeLayerZ("tooltip", 75)).toBe(85);
+    expect(computeLayerZ("toast", 70)).toBe(80);
   });
 });

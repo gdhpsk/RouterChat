@@ -88,9 +88,11 @@ export function ProjectsTab({ itemId, clearItem }: { itemId?: string; clearItem:
         title="Projects"
         description="Group chats with shared instructions and knowledge files."
         actions={
-          <Button size="sm" variant="primary" icon="plus" onClick={() => setEditing({ id: null, key: Date.now() })}>
-            New project
-          </Button>
+          all.length > 0 ? (
+            <Button size="sm" variant="primary" icon="plus" onClick={() => setEditing({ id: null, key: Date.now() })}>
+              New project
+            </Button>
+          ) : undefined
         }
       />
       {all.length > 0 && (

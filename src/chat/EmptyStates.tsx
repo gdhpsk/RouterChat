@@ -11,6 +11,7 @@ import { useStore } from "../state/createStore";
 import { useConversation, useSettings } from "../state/hooks";
 import { libraryStore } from "../state/stores";
 import { Button, Chip, EmptyState, Icon, runCommand, Skeleton, Slot } from "../ui";
+import { effectiveKeys } from "../ui/registry/keymap";
 import { modelName } from "./helpers";
 
 const CHAT_STARTERS: { label: string; text: string }[] = [
@@ -78,10 +79,15 @@ export const EmptyChat = memo(function EmptyChat({ convId }: { convId: string | 
       </div>
       {conv && <FavoritesRow conv={conv} />}
       <div className="ch-empty-chips">
-        <Slot id="assistant-picker" props={{ convId: convId, compact: true }} />
+        <Slot id="assistant-picker" props={{ convId }} />
         {convId && (
-          <Chip icon="edit" onClick={() => void runCommand("chat.editInstructions")} title="Instructions for this chat">
-            {hasInstructions ? "✎ Instructions" : "Instructions"}
+          <Chip
+            icon="edit"
+            tone={hasInstructions ? "accent" : "neutral"}
+            onClick={() => void runCommand("chat.editInstructions")}
+            title="Instructions for this chat"
+          >
+            {hasInstructions ? "Instructions set" : "Instructions"}
           </Chip>
         )}
       </div>
@@ -243,7 +249,7 @@ export function NoFolders(): JSX.Element {
         title="Open a folder to let an agent work in it"
         description="The agent reads, edits and runs commands only inside the folder you choose, and asks before risky steps."
         actions={
-          <Button variant="primary" icon="folder-open" kbd="Ctrl+O" onClick={() => void runCommand("app.openFolder")}>
+          <Button variant="primary" icon="folder-open" kbd={effectiveKeys("app.openFolder")[0]} onClick={() => void runCommand("app.openFolder")}>
             Open folder…
           </Button>
         }

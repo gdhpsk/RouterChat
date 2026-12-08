@@ -120,7 +120,7 @@ export function ProviderCard({ cfg, def }: { cfg: ProviderConfig; def: ProviderD
           ))}
         </div>
         <span className="st-card-status">{statusText}</span>
-        <Switch checked={cfg.enabled} onChange={setEnabled} label={`Enable ${cfg.label}`} />
+        <Switch checked={cfg.enabled} onChange={setEnabled} ariaLabel={`Enable ${cfg.label}`} />
       </header>
 
       {status?.error && health === "error" && <div className="st-card-error">{status.error}</div>}
@@ -173,7 +173,7 @@ export function ProviderCard({ cfg, def }: { cfg: ProviderConfig; def: ProviderD
             Get a key
           </Button>
         )}
-        {local && <span className="st-muted ui-mono">{baseUrl}</span>}
+        {local && <span className="st-muted ui-mono st-card-url">{baseUrl}</span>}
         <span className="st-grow" />
         <Button size="sm" variant="ghost" icon="refresh" loading={refreshing} disabled={!cfg.enabled} onClick={() => void refresh()}>
           Refresh models

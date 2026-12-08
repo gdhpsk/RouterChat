@@ -163,7 +163,7 @@ export default function ModelsSection(): JSX.Element {
           id="models-prefer-direct"
           label="Prefer direct provider"
           description="When a model is available both directly (e.g. your Anthropic key) and through OpenRouter, use the direct API."
-          control={<Switch checked={preferDirect} onChange={(v) => updateSettings({ preferDirect: v })} label="Prefer direct provider" />}
+          control={<Switch checked={preferDirect} onChange={(v) => updateSettings({ preferDirect: v })} ariaLabel="Prefer direct provider" />}
         />
         {routeCount > 0 && (
           <SettingRow
@@ -181,7 +181,7 @@ export default function ModelsSection(): JSX.Element {
           id="models-enrich"
           label="Enrich metadata from OpenRouter"
           description="Fills in prices, context sizes and capabilities for direct and local providers using OpenRouter's public model list."
-          control={<Switch checked={enrich} onChange={(v) => updateSettings({ enrichFromOpenRouter: v })} label="Enrich metadata from OpenRouter" />}
+          control={<Switch checked={enrich} onChange={(v) => updateSettings({ enrichFromOpenRouter: v })} ariaLabel="Enrich metadata from OpenRouter" />}
         />
       </SettingGroup>
     </div>

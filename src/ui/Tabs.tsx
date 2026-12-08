@@ -82,6 +82,7 @@ export function Tabs({ items, value, onChange, variant = "underline", size = "md
 
   const renderTab = (t: TabItem, measure: boolean) => {
     const on = t.id === value;
+    const hasBadge = t.badge !== undefined && t.badge !== null && t.badge !== false && t.badge !== "";
     const body = (
       <button
         key={t.id}
@@ -93,12 +94,12 @@ export function Tabs({ items, value, onChange, variant = "underline", size = "md
         aria-label={iconsOnly ? t.label : undefined}
         tabIndex={measure ? -1 : on ? 0 : -1}
         disabled={t.disabled}
-        className={`ui-tab${on ? " is-on" : ""}${iconsOnly ? " ui-tab--icon" : ""}`}
+        className={`ui-tab${on ? " is-on" : ""}${iconsOnly ? " ui-tab--icon" : ""}${hasBadge ? " ui-tab--badged" : ""}`}
         onClick={measure ? undefined : () => onChange(t.id)}
       >
         {t.icon && <Icon name={t.icon} size={14} />}
         {!iconsOnly && <span className="ui-tab-label">{t.label}</span>}
-        {t.badge !== undefined && t.badge !== null && t.badge !== false && t.badge !== "" && <span className="ui-tab-badge">{t.badge}</span>}
+        {hasBadge && <span className="ui-tab-badge">{t.badge}</span>}
       </button>
     );
     if (measure || !iconsOnly) return body;

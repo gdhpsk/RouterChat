@@ -115,7 +115,6 @@ export function ServerSheet(p: { initial: ServerDraft; isNew: boolean; taken: st
           <span className="st-unit">s</span>
           <span className="st-grow" />
           <Switch checked={d.enabled} onChange={(v) => set({ enabled: v })} label="Enabled" />
-          <span className="st-muted">Enabled</span>
         </div>
         {error && <InlineError message={error} />}
       </form>

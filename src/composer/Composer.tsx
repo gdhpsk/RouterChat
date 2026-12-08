@@ -7,11 +7,11 @@ import { folderName, shortModelName } from "../core/format";
 import { isTauri, call } from "../core/tauri";
 import { pathsExist } from "../core/rust";
 import { hasTemplateVars, parseTemplate } from "../core/templates";
-import { providers, curatedModels, catalogStore } from "../providers";
+import { providers, curatedModels, catalogStore, keyStore } from "../providers";
 import { useCatalog, useModel, useProviderHasKey } from "../providers/hooks";
 import { getPath, loadDraft, saveDraft } from "../state/actions";
 import { markPromptUsed } from "../state/library";
-import { useStore } from "../state/createStore";
+import { shallowEqual, useStore } from "../state/createStore";
 import { useApprovals, useConversation, useIsEmpty, useRun, useSettings, useUi } from "../state/hooks";
 import { libraryStore, mcpStore, settingsStore } from "../state/stores";
 import { openSettings, pickModel } from "../state/ui";
@@ -97,6 +97,12 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
   const catalogByRef = useCatalog((s) => s.byRef);
   const providerId = useMemo(() => providers.parseModelRef(conv.model).providerId, [conv.model]);
   const hasKey = useProviderHasKey(providerId);
+  const configuredProviders = useSettings((s) => s.providers, shallowEqual);
+  const keyState = useStore(keyStore, (s) => s);
+  const hasOtherReadyProvider = useMemo(
+    () => configuredProviders.some((p) => p.enabled && p.id !== providerId && providers.providerHasKey(p.id) === true),
+    [configuredProviders, providerId, keyState],
+  );
   const providerLabel = useSettings((s) => s.providers.find((p) => p.id === providerId)?.label ?? providerId);
   const run = useRun(convId);
   const approvals = useApprovals(convId);
@@ -724,13 +730,20 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
   const listId = `cp-suggest-${convId}`;
   const centered = emptyConv && !running;
   const noKey = hasKey === false;
+  const lockComposer = noKey && !hasOtherReadyProvider;
 
   return (
     <div className={`cp-area${centered ? " cp-centered" : ""}`} data-conv-mode={conv.mode}>
       {folderMissing && conv.workspace && <FolderMissingCard path={conv.workspace} />}
-      {noKey ? (
-        <NoKeyCard providerLabel={providerLabel} />
-      ) : (
+      {noKey && (
+        <NoKeyCard
+          providerLabel={providerLabel}
+          hasOtherReady={hasOtherReadyProvider}
+          modelChip={lockComposer ? <ModelChip convId={convId} purpose="conversation" openSignal={modelSignal} /> : undefined}
+          onSwitchModel={!lockComposer ? () => setModelSignal((n) => n + 1) : undefined}
+        />
+      )}
+      {!lockComposer && (
         <div
           className={`cp-box${focused ? " is-focused" : ""}${mode.kind !== "normal" ? ` is-${mode.kind}` : ""}${compare.active ? " is-compare" : ""}`}
           onMouseDown={(e) => {
@@ -919,7 +932,7 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
           </div>
         </div>
       )}
-      <div className={`cp-hint${focused && text === "" && atts.length === 0 && mode.kind === "normal" && !fill && !noKey ? " is-on" : ""}`} aria-hidden="true">
+      <div className={`cp-hint${focused && text === "" && atts.length === 0 && mode.kind === "normal" && !fill && !lockComposer ? " is-on" : ""}`} aria-hidden="true">
         {canMention ? "@ files · " : ""}/ commands · ↑ edit last
       </div>
       <input
@@ -933,7 +946,7 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
           focus();
         }}
       />
-      <DropOverlay enabled={!noKey} onFiles={(files) => void addFiles(files)} />
+      <DropOverlay enabled={!lockComposer} onFiles={(files) => void addFiles(files)} />
     </div>
   );
 }

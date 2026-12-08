@@ -9,6 +9,7 @@ import { toast } from "../ui/registry/toastStore";
 import { approvalShortcutAllowed } from "./model/attention";
 import { decideEscape, DOUBLE_ESC_MS } from "./model/escape";
 import { breakpointFor, paneAvailable, selectedPane } from "./model/inspector";
+import { currentWindowWidth } from "./hooks";
 import { adjacentConv } from "./model/sidebarOrder";
 import {
   allowAll,
@@ -107,7 +108,7 @@ let disarmTimer: ReturnType<typeof setTimeout> | null = null;
 function inspectorOverlayOpen(): boolean {
   if (typeof window === "undefined") return false;
   const ui = uiStore.get();
-  return ui.page.kind === "app" && breakpointFor(window.innerWidth) !== "wide" && ui.inspector.open[ui.view];
+  return ui.page.kind === "app" && breakpointFor(currentWindowWidth()) !== "wide" && ui.inspector.open[ui.view];
 }
 
 function fullscreenOpen(): boolean {
@@ -181,7 +182,7 @@ export function toggleInspector(): void {
 }
 
 export function toggleSidebar(): void {
-  if (typeof window !== "undefined" && breakpointFor(window.innerWidth) === "narrow") {
+  if (typeof window !== "undefined" && breakpointFor(currentWindowWidth()) === "narrow") {
     patchShell((s) => ({ railOpen: !s.railOpen }));
     return;
   }

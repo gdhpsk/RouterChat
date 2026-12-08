@@ -148,7 +148,7 @@ export default function AboutSection(): JSX.Element {
           id="about-auto"
           label="Check automatically"
           description="Look for updates when RouterChat starts."
-          control={<Switch checked={auto} onChange={(v) => setDesktop({ checkUpdates: v })} label="Check for updates automatically" />}
+          control={<Switch checked={auto} onChange={(v) => setDesktop({ checkUpdates: v })} ariaLabel="Check for updates automatically" />}
         />
         <SettingRow
           id="about-channel"
@@ -171,7 +171,7 @@ export default function AboutSection(): JSX.Element {
           id="about-notes"
           label="Release notes"
           control={
-            <Button size="sm" variant="ghost" iconRight="external" onClick={() => void openExternal(RELEASES_URL)}>
+            <Button size="sm" variant="secondary" iconRight="external" onClick={() => void openExternal(RELEASES_URL)}>
               Open on GitHub
             </Button>
           }

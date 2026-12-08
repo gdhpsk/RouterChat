@@ -56,13 +56,13 @@ export default function GeneralSection(): JSX.Element {
           id="general-send"
           label="Send with Enter"
           description={s.sendOnEnter ? "Enter sends, Shift+Enter adds a new line." : "Ctrl+Enter sends, Enter adds a new line."}
-          control={<Switch checked={s.sendOnEnter} onChange={(v) => updateSettings({ sendOnEnter: v })} label="Send with Enter" />}
+          control={<Switch checked={s.sendOnEnter} onChange={(v) => updateSettings({ sendOnEnter: v })} ariaLabel="Send with Enter" />}
         />
         <SettingRow
           id="general-autotitle"
           label="Auto-title chats"
           description="Names new chats from their first message with a small extra request."
-          control={<Switch checked={s.autoTitle} onChange={(v) => updateSettings({ autoTitle: v })} label="Auto-title chats" />}
+          control={<Switch checked={s.autoTitle} onChange={(v) => updateSettings({ autoTitle: v })} ariaLabel="Auto-title chats" />}
         />
         <SettingRow
           id="general-utility"
@@ -76,7 +76,7 @@ export default function GeneralSection(): JSX.Element {
         <SettingRow
           id="general-notify-approvals"
           label="Notify when approval is needed"
-          control={<Switch checked={s.notifications.approvals} onChange={(v) => notify({ approvals: v })} label="Notify when approval is needed" />}
+          control={<Switch checked={s.notifications.approvals} onChange={(v) => notify({ approvals: v })} ariaLabel="Notify when approval is needed" />}
         />
         <SettingRow
           id="general-notify-finished"
@@ -94,14 +94,14 @@ export default function GeneralSection(): JSX.Element {
                 onChange={(v) => notify({ minRunSeconds: v ?? 0 })}
               />
               <span className="st-unit">s</span>
-              <Switch checked={s.notifications.runFinished} onChange={(v) => notify({ runFinished: v })} label="Notify when a long run finishes" />
+              <Switch checked={s.notifications.runFinished} onChange={(v) => notify({ runFinished: v })} ariaLabel="Notify when a long run finishes" />
             </span>
           }
         />
         <SettingRow
           id="general-notify-sound"
           label="Notification sound"
-          control={<Switch checked={s.notifications.sound} onChange={(v) => notify({ sound: v })} label="Notification sound" />}
+          control={<Switch checked={s.notifications.sound} onChange={(v) => notify({ sound: v })} ariaLabel="Notification sound" />}
         />
       </SettingGroup>
 
@@ -114,13 +114,13 @@ export default function GeneralSection(): JSX.Element {
               ? "Always on while remote control is enabled, so your phone keeps working."
               : "The close button hides RouterChat to the tray. Running agents keep working; quit from the tray menu."
           }
-          control={<Switch checked={s.closeToTray || s.remoteOn} disabled={s.remoteOn} onChange={(v) => desktop({ closeToTray: v })} label="Close to tray" />}
+          control={<Switch checked={s.closeToTray || s.remoteOn} disabled={s.remoteOn} onChange={(v) => desktop({ closeToTray: v })} ariaLabel="Close to tray" />}
         />
         <SettingRow
           id="general-autostart"
           label="Launch at login"
           description="Start RouterChat in the background when you sign in to Windows."
-          control={<Switch checked={s.launchAtLogin} onChange={(v) => desktop({ launchAtLogin: v })} label="Launch at login" />}
+          control={<Switch checked={s.launchAtLogin} onChange={(v) => desktop({ launchAtLogin: v })} ariaLabel="Launch at login" />}
         />
         <SettingRow
           id="general-quickask"
@@ -135,7 +135,7 @@ export default function GeneralSection(): JSX.Element {
           id="general-dev"
           label="Developer mode"
           description="Adds role insert, assistant prefill and generate-from-history to the composer's ⋯ menu."
-          control={<Switch checked={s.developerMode} onChange={(v) => updateSettings({ developerMode: v })} label="Developer mode" />}
+          control={<Switch checked={s.developerMode} onChange={(v) => updateSettings({ developerMode: v })} ariaLabel="Developer mode" />}
         />
       </SettingGroup>
     </div>

@@ -144,10 +144,10 @@ export function ProvidersSection(p: {
       </div>
       {body}
       <div className="tn-routing">
-        <label className="tn-routing-item" title="Use backup providers when the preferred ones are unavailable">
+        <span className="tn-routing-item" title="Use backup providers when the preferred ones are unavailable">
           <span>Fallbacks</span>
-          <Switch size="sm" checked={fallbacksOn} label="Allow fallbacks" onChange={(v) => update((s) => (v ? resetParam(s, "provider.allow_fallbacks") : setParam(s, "provider.allow_fallbacks", false)))} />
-        </label>
+          <Switch size="sm" checked={fallbacksOn} ariaLabel="Allow fallbacks" onChange={(v) => update((s) => (v ? resetParam(s, "provider.allow_fallbacks") : setParam(s, "provider.allow_fallbacks", false)))} />
+        </span>
         <span className="tn-routing-item" title={PARAM_BY_KEY["provider.data_collection"]?.help}>
           <span>Data policy</span>
           <Select
@@ -158,10 +158,10 @@ export function ProvidersSection(p: {
             onChange={(v) => update((s) => (v === "auto" ? resetParam(s, "provider.data_collection") : setParam(s, "provider.data_collection", v)))}
           />
         </span>
-        <label className="tn-routing-item" title={PARAM_BY_KEY["provider.zdr"]?.help}>
+        <span className="tn-routing-item" title={PARAM_BY_KEY["provider.zdr"]?.help}>
           <span>ZDR</span>
-          <Switch size="sm" checked={zdrOn} label="Zero data retention" onChange={(v) => update((s) => (v ? setParam(s, "provider.zdr", true) : resetParam(s, "provider.zdr")))} />
-        </label>
+          <Switch size="sm" checked={zdrOn} ariaLabel="Zero data retention" onChange={(v) => update((s) => (v ? setParam(s, "provider.zdr", true) : resetParam(s, "provider.zdr")))} />
+        </span>
         <Button size="sm" variant="ghost" iconRight={showPrice ? "chevron-down" : "chevron-right"} onClick={() => setShowPrice((x) => !x)} aria-expanded={showPrice}>
           {priceSet ? `Max price (${priceSet})` : "Max price…"}
         </Button>

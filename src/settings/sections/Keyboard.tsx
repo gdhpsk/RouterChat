@@ -45,10 +45,10 @@ function CommandRow({ def, bindings }: { def: CommandDef; bindings: Bindings }):
   const rowRef = useRef<HTMLDivElement>(null);
   const startAdding = () => {
     setAdding(true);
-    // start recording right away: the new (empty) recorder is the last one in the row
+    // focus the newly mounted auto-recording recorder (last one in the row)
     requestAnimationFrame(() => {
       const btns = rowRef.current?.querySelectorAll<HTMLButtonElement>(".ui-keyrec-btn");
-      btns?.[btns.length - 1]?.click();
+      btns?.[btns.length - 1]?.focus();
     });
   };
   const custom = isCustomized(bindings, def.id);
@@ -77,11 +77,14 @@ function CommandRow({ def, bindings }: { def: CommandDef; bindings: Bindings }):
       <div className="st-kb-keys">
         {slots.length === 0 && <span className="st-muted">No shortcut</span>}
         {slots.map((k, i) => {
+          const isNewSlot = adding && i === slots.length - 1;
           const others = k ? conflictsFor(k) : [];
           return (
             <span key={`${k ?? "new"}-${i}`} className="st-kb-key">
               <KeyRecorder
                 value={k}
+                autoRecord={isNewSlot}
+                onCancel={isNewSlot ? () => setAdding(false) : undefined}
                 ariaLabel={`${def.title} shortcut ${i + 1}`}
                 onChange={(accel) => {
                   setAdding(false);

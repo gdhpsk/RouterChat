@@ -90,7 +90,7 @@ export const Sidebar = memo(function Sidebar(p: { overlay?: boolean; onNavigate?
       </div>
       <BulkBar />
       <SidebarList view={view} onNavigate={p.onNavigate} />
-      <SidebarFooter />
+      <SidebarFooter onNavigate={p.onNavigate} />
       {!p.overlay && (
         <Resizer side="left" value={w} min={SIDEBAR_MIN} max={SIDEBAR_MAX} onChange={setW} onCommit={(px) => setSidebar({ width: px })} ariaLabel="Resize sidebar" />
       )}
@@ -126,27 +126,81 @@ function NewSplitButton({ view, onNavigate }: { view: ConvMode; onNavigate?: () 
           label: "New chat in project",
           icon: "folder",
           items: projects.length
-            ? projects.map((x) => ({ id: x.id, label: `${x.emoji ? `${x.emoji} ` : ""}${x.name}`, onSelect: () => newInProject(x.id) }))
-            : [{ id: "none", label: "New project…", icon: "plus", onSelect: () => patchShell({ projectEditor: { projectId: null } }) }],
+            ? projects.map((x) => ({
+                id: x.id,
+                label: `${x.emoji ? `${x.emoji} ` : ""}${x.name}`,
+                onSelect: () => {
+                  newInProject(x.id);
+                  onNavigate?.();
+                },
+              }))
+            : [
+                {
+                  id: "none",
+                  label: "New project…",
+                  icon: "plus",
+                  onSelect: () => {
+                    patchShell({ projectEditor: { projectId: null } });
+                    onNavigate?.();
+                  },
+                },
+              ],
         },
         {
           id: "asst",
           type: "submenu",
           label: "New with assistant",
           icon: "bot",
-          items: assistants.map((a) => ({ id: a.id, label: `${a.emoji} ${a.name}`, hint: a.description, onSelect: () => newWithAssistant(a.id) })),
+          items: assistants.map((a) => ({
+            id: a.id,
+            label: `${a.emoji} ${a.name}`,
+            hint: a.description,
+            onSelect: () => {
+              newWithAssistant(a.id);
+              onNavigate?.();
+            },
+          })),
         },
-        { id: "incog", label: "New incognito chat", icon: "eye-off", onSelect: () => newIncognitoChat() },
+        {
+          id: "incog",
+          label: "New incognito chat",
+          icon: "eye-off",
+          onSelect: () => {
+            newIncognitoChat();
+            onNavigate?.();
+          },
+        },
       ];
     }
     const recent = recentWorkspaces(settingsStore.get().workspaces);
-    const out: MenuItem[] = [{ id: "open", label: "Open folder…", icon: "folder-open", kbd: kbd("app.openFolder"), onSelect: () => void openFolderFlow() }];
+    const out: MenuItem[] = [
+      {
+        id: "open",
+        label: "Open folder…",
+        icon: "folder-open",
+        kbd: kbd("app.openFolder"),
+        onSelect: () => {
+          onNavigate?.();
+          void openFolderFlow();
+        },
+      },
+    ];
     if (recent.length) {
       out.push({ id: "sep", type: "separator" }, { id: "hdr", type: "header", label: "Recent folders" });
-      for (const r of recent) out.push({ id: `ws:${r.path}`, label: r.name, hint: r.path, icon: "folder", onSelect: () => newInWorkspace(r.path) });
+      for (const r of recent)
+        out.push({
+          id: `ws:${r.path}`,
+          label: r.name,
+          hint: r.path,
+          icon: "folder",
+          onSelect: () => {
+            newInWorkspace(r.path);
+            onNavigate?.();
+          },
+        });
     }
     return out;
-  }, [open, view]);
+  }, [open, view, onNavigate]);
   return (
     <div className="sh-new">
       <Button
@@ -161,7 +215,14 @@ function NewSplitButton({ view, onNavigate }: { view: ConvMode; onNavigate?: () 
       >
         {view === "chat" ? "New chat" : "New session"}
       </Button>
-      <Menu items={items} open={open} onOpenChange={setOpen} placement="bottom-end" width={280} trigger={<IconButton icon="chevron-down" label="More ways to start" variant="secondary" />} />
+      <Menu
+        items={items}
+        open={open}
+        onOpenChange={setOpen}
+        placement="bottom-end"
+        width={280}
+        trigger={<IconButton className="sh-new-more" icon="chevron-down" label="More ways to start" size="md" variant="secondary" />}
+      />
     </div>
   );
 }
@@ -655,7 +716,16 @@ const ConvRow = memo(function ConvRow({ id, active, selected, renaming, onClick,
               onOpenChange={setMenuOpen}
               placement="bottom-end"
               width={260}
-              trigger={<IconButton icon="more-horizontal" label="Chat menu" size="xs" className="sh-hover-btn" tabIndex={-1} />}
+              trigger={
+                <IconButton
+                  icon="more-horizontal"
+                  label="Chat menu"
+                  size="xs"
+                  className="sh-hover-btn"
+                  tabIndex={-1}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              }
             />
           </span>
         )}

@@ -188,13 +188,6 @@ export function ArtifactsPane({ convId }: PaneProps): JSX.Element {
         />
         <IconButton icon="download" size="xs" label="Save as…" onClick={() => void saveTextAs(v.content, fileName)} />
         <IconButton icon="external" size="xs" label="Open in browser" onClick={() => void browser()} />
-        <IconButton
-          icon={fullscreen ? "minimize" : "fullscreen"}
-          size="xs"
-          label={fullscreen ? "Exit full screen" : "Full screen"}
-          active={fullscreen}
-          onClick={() => setInspector(view, { fullscreen: !fullscreen })}
-        />
         <Menu items={menu} placement="bottom-end" trigger={<IconButton icon="more-horizontal" size="xs" label="More artifact actions" />} />
       </div>
       <div className="ar-body">

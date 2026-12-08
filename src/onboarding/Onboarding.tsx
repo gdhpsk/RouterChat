@@ -67,7 +67,7 @@ function Welcome(): JSX.Element {
         <ModeCard icon="message" title="Chat" text="Talk to any model. Add web search, connectors or your computer only when you need them." />
         <ModeCard icon="folder" title="Workspace" text="An agent works in a folder: reads, edits and runs commands, asking you before it changes anything." />
       </div>
-      <div className="ob-actions">
+      <div className="ob-actions ob-actions--end">
         <Button size="lg" variant="primary" iconRight="chevron-right" autoFocus onClick={() => goto(1)}>
           Get started
         </Button>
@@ -320,9 +320,7 @@ function PickModel(p: { chosenLocal: string | null }): JSX.Element {
       <p className="ob-sub">New chats and workspaces start with it. You can switch per chat any time (Ctrl+M); these six become your favorites.</p>
 
       {failed ? (
-        <div className="ob-panel">
-          <InlineError message="Couldn't load the model list." details={errors.join("\n")} onRetry={() => void retry()} />
-        </div>
+        <InlineError message="Couldn't load the model list." details={errors.join("\n")} onRetry={() => void retry()} />
       ) : cards.length === 0 ? (
         loading || retrying ? (
           <div className="ob-models" aria-busy="true" aria-label="Loading models">
@@ -355,16 +353,9 @@ function PickModel(p: { chosenLocal: string | null }): JSX.Element {
         <Button variant="ghost" onClick={() => goto(1)}>
           Back
         </Button>
-        {failed && (
-          <Button variant="secondary" onClick={() => goto(3)}>
-            Skip
-          </Button>
-        )}
-        {!failed && (
-          <Button variant={current ? "primary" : "secondary"} iconRight="chevron-right" onClick={() => goto(3)}>
-            {current ? "Continue" : "Skip for now"}
-          </Button>
-        )}
+        <Button variant={current && !failed ? "primary" : "secondary"} iconRight="chevron-right" onClick={() => goto(3)}>
+          {current && !failed ? "Continue" : "Skip for now"}
+        </Button>
       </div>
     </div>
   );
@@ -430,7 +421,7 @@ function HowToUse(): JSX.Element {
             <div className="ob-quick-title">Quick ask from anywhere with {hotkey ?? QUICK_ASK_DEFAULT}</div>
             <div className="ob-muted">A small window to ask a model without leaving the app you're in.</div>
           </div>
-          <Switch checked={hotkey !== null} onChange={setQuick} label="Quick ask from anywhere" />
+          <Switch checked={hotkey !== null} onChange={setQuick} ariaLabel="Quick ask from anywhere" />
         </div>
         {hotkey && qaError && (
           <div className="ob-warn" role="alert">
@@ -442,6 +433,9 @@ function HowToUse(): JSX.Element {
       <div className="ob-actions">
         <Button variant="ghost" onClick={() => goto(2)}>
           Back
+        </Button>
+        <Button variant="primary" iconRight="chevron-right" onClick={justChat}>
+          Start chatting
         </Button>
       </div>
     </div>

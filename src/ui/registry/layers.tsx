@@ -8,6 +8,26 @@ import { allocateLayerId, keymapHandlesEscape, layerStack, type LayerHandle, typ
 
 export type { LayerHandle, LayerZ } from "./layerStack";
 
+/** Base numeric z-index per layer kind (matches --z-* tokens). */
+export const BASE_Z: Record<LayerZ, number> = {
+  dropdown: 30,
+  sheet: 40,
+  dialog: 50,
+  palette: 60,
+  toast: 70,
+  tooltip: 80,
+};
+
+/** Computed z-index of the innermost enclosing Layer (0 = outside any layer). */
+export const LayerZContext = createContext<number>(0);
+
+/** Computes a layer's effective z-index so nested layers always paint above their parent layer. */
+export function computeLayerZ(z: LayerZ, parentZ: number): number {
+  return z === "toast" || z === "tooltip"
+    ? Math.max(BASE_Z[z], parentZ + 10)
+    : Math.max(BASE_Z[z], parentZ + 1);
+}
+
 /** id of the innermost Layer a component renders in (null = not in a layer) */
 export const LayerContext = createContext<number | null>(null);
 export function useLayerId(): number | null {
@@ -33,6 +53,8 @@ export function getLayerRoot(): HTMLElement {
     el.id = "rc-layers";
     document.body.appendChild(el);
   }
+  el.style.position = "relative";
+  el.style.zIndex = "100";
   return el;
 }
 
@@ -91,6 +113,8 @@ export interface LayerProps {
 /** Rendered through a portal into #rc-layers; pushes onto the layer stack while mounted. */
 export function Layer({ onEscape, trapFocus = false, returnFocus = true, children, zIndex = "dropdown" }: LayerProps): JSX.Element {
   const [id] = useState(allocateLayerId);
+  const parentZ = useContext(LayerZContext);
+  const effectiveZ = computeLayerZ(zIndex, parentZ);
   const escRef = useRef(onEscape);
   escRef.current = onEscape;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -161,21 +185,24 @@ export function Layer({ onEscape, trapFocus = false, returnFocus = true, childre
 
   return createPortal(
     <LayerContext.Provider value={id}>
-      <div
-        ref={containerRef}
-        className={`ui-layer ui-layer-${zIndex}`}
-        data-layer-id={id}
-        data-layer-z={zIndex}
-        tabIndex={trapFocus ? -1 : undefined}
-        onKeyDown={onKeyDown}
-        onClick={stopBubble}
-        onDoubleClick={stopBubble}
-        onMouseDown={stopBubble}
-        onPointerDown={stopBubble}
-        onContextMenu={stopBubble}
-      >
-        {children}
-      </div>
+      <LayerZContext.Provider value={effectiveZ}>
+        <div
+          ref={containerRef}
+          className={`ui-layer ui-layer-${zIndex}`}
+          style={{ zIndex: effectiveZ }}
+          data-layer-id={id}
+          data-layer-z={zIndex}
+          tabIndex={trapFocus ? -1 : undefined}
+          onKeyDown={onKeyDown}
+          onClick={stopBubble}
+          onDoubleClick={stopBubble}
+          onMouseDown={stopBubble}
+          onPointerDown={stopBubble}
+          onContextMenu={stopBubble}
+        >
+          {children}
+        </div>
+      </LayerZContext.Provider>
     </LayerContext.Provider>,
     root,
   );

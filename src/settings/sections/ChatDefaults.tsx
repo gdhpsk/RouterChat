@@ -66,7 +66,7 @@ export default function ChatDefaultsSection(): JSX.Element {
           id="chatdefaults-web"
           label="Web search in new chats"
           description="New chats start with Web search on. You can still toggle it per chat from the composer's + menu."
-          control={<Switch checked={web} onChange={(v) => updateSettings((s) => ({ ...s, defaultTools: { ...s.defaultTools, web: v } }))} label="Web search in new chats" />}
+          control={<Switch checked={web} onChange={(v) => updateSettings((s) => ({ ...s, defaultTools: { ...s.defaultTools, web: v } }))} ariaLabel="Web search in new chats" />}
         />
       </SettingGroup>
 

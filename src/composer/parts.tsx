@@ -37,7 +37,7 @@ export const SuggestList = memo(function SuggestList(p: { id: string; title: str
   }, [p.index]);
   let lastGroup: string | undefined;
   return (
-    <div className="cp-suggest" ref={ref} id={p.id} role="listbox" aria-label={p.title}>
+    <div className="cp-suggest" ref={ref} id={p.id} role="listbox" aria-label={p.title} onMouseDown={(e) => e.preventDefault()}>
       {!p.items.length ? (
         <div className="cp-suggest-empty">{p.loading ? "Searching…" : "No matches"}</div>
       ) : (
@@ -309,17 +309,43 @@ export function ComposerCard(p: { icon: "key" | "folder" | "warning"; tone?: "ne
   );
 }
 
-export function NoKeyCard({ providerLabel }: { providerLabel: string }): JSX.Element {
+export function NoKeyCard({
+  providerLabel,
+  modelChip,
+  hasOtherReady,
+  onSwitchModel,
+}: {
+  providerLabel: string;
+  modelChip?: ReactNode;
+  hasOtherReady?: boolean;
+  onSwitchModel?: () => void;
+}): JSX.Element {
   return (
     <ComposerCard
       icon="key"
       actions={
-        <Button variant="primary" size="sm" onClick={() => openSettings("providers")}>
-          Add key
-        </Button>
+        <>
+          {modelChip}
+          {!modelChip && onSwitchModel && (
+            <Button variant="secondary" size="sm" onClick={onSwitchModel}>
+              Switch model
+            </Button>
+          )}
+          <Button variant="primary" size="sm" onClick={() => openSettings("providers")}>
+            Add key
+          </Button>
+        </>
       }
     >
-      Connect a provider to start <span className="cp-card-muted">· {providerLabel} needs an API key</span>
+      {hasOtherReady ? (
+        <>
+          {providerLabel} needs an API key <span className="cp-card-muted">· switch to another model or add a key</span>
+        </>
+      ) : (
+        <>
+          Connect a provider to start <span className="cp-card-muted">· {providerLabel} needs an API key</span>
+        </>
+      )}
     </ComposerCard>
   );
 }

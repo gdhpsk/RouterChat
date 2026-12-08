@@ -22,14 +22,18 @@ function pick(convId: string | null, id: string | null): void {
   else if (id) startChatWithAssistant(id);
 }
 
-export const AssistantPicker = memo(function AssistantPicker({ convId, compact }: SlotProps["assistant-picker"]): JSX.Element {
+export const AssistantPicker = memo(function AssistantPicker({ convId, compact, onPick }: SlotProps["assistant-picker"]): JSX.Element {
   const assistants = useAssistants();
   const currentId = useStore(convStore, (s) => (convId ? (s.byId[convId]?.assistantId ?? null) : null));
   const current = currentId ? assistants.find((a) => a.id === currentId) : undefined;
-  if (compact) return <AssistantList assistants={assistants} currentId={currentId} onPick={(id) => pick(convId, id)} />;
+  const select = (id: string | null) => {
+    pick(convId, id);
+    onPick?.();
+  };
+  if (compact) return <AssistantList assistants={assistants} currentId={currentId} onPick={select} />;
 
   const items: MenuItem[] = [
-    { id: "none", type: "radio", group: "assistant", label: "Default", hint: "No assistant", checked: !currentId, onSelect: () => pick(convId, null) },
+    { id: "none", type: "radio", group: "assistant", label: "Default", hint: "No assistant", checked: !currentId, onSelect: () => select(null) },
     { id: "sep1", type: "separator" },
     ...assistants.map(
       (a): MenuItem => ({
@@ -39,7 +43,7 @@ export const AssistantPicker = memo(function AssistantPicker({ convId, compact }
         label: `${a.emoji} ${a.name}`,
         hint: a.description,
         checked: a.id === currentId,
-        onSelect: () => pick(convId, a.id),
+        onSelect: () => select(a.id),
       }),
     ),
     { id: "sep2", type: "separator" },

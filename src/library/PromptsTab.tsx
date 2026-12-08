@@ -112,9 +112,11 @@ export function PromptsTab({ itemId, clearItem }: { itemId?: string; clearItem: 
             <Button size="sm" variant="ghost" icon="download" disabled={!all.length} onClick={() => downloadJson("routerchat-prompts", exportPrompts(sortByName(all)))}>
               Export
             </Button>
-            <Button size="sm" variant="primary" icon="plus" onClick={() => setEditor({ draft: blankPrompt(), isNew: true })}>
-              New prompt
-            </Button>
+            {all.length > 0 && (
+              <Button size="sm" variant="primary" icon="plus" onClick={() => setEditor({ draft: blankPrompt(), isNew: true })}>
+                New prompt
+              </Button>
+            )}
           </>
         }
       />

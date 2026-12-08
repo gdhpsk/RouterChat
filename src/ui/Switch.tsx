@@ -5,13 +5,15 @@ export interface SwitchProps {
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
-  /** visible label; without it, the switch needs an accessible name from context (SettingRow) */
+  /** visible label; without it, pass ariaLabel or associate via SettingRow */
   label?: string;
+  /** accessible label when no visible label should be rendered */
+  ariaLabel?: string;
   size?: "sm" | "md";
   id?: string;
 }
 
-export function Switch({ checked, onChange, disabled, label, size = "md", id }: SwitchProps): JSX.Element {
+export function Switch({ checked, onChange, disabled, label, ariaLabel, size = "md", id }: SwitchProps): JSX.Element {
   const auto = useStableId("ui-sw");
   const labelId = `${id ?? auto}-label`;
   const btn = (
@@ -21,6 +23,7 @@ export function Switch({ checked, onChange, disabled, label, size = "md", id }: 
       role="switch"
       aria-checked={checked}
       aria-labelledby={label ? labelId : undefined}
+      aria-label={!label ? ariaLabel : undefined}
       disabled={disabled}
       className={`ui-switch ui-switch--${size}${checked ? " is-on" : ""}`}
       onClick={() => onChange(!checked)}

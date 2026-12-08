@@ -257,7 +257,7 @@ function Panel(): JSX.Element {
           id="remote-enable"
           label="Remote access"
           description={ENABLE_WARNING}
-          control={<Switch checked={r.enabled} onChange={toggle} label="Remote access" disabled={busy} />}
+          control={<Switch checked={r.enabled} onChange={toggle} ariaLabel="Remote access" disabled={busy} />}
         />
         {r.enabled && (
           <div className="rm-status" role="status">
@@ -371,22 +371,22 @@ function Panel(): JSX.Element {
         <SettingRow
           label="Allow “Always allow”"
           description={ESCALATION_WARNING}
-          control={<Switch checked={r.allowAlways} onChange={(v) => void setEscalation("allowAlways", v)} label="Allow Always allow" />}
+          control={<Switch checked={r.allowAlways} onChange={(v) => void setEscalation("allowAlways", v)} ariaLabel="Allow Always allow" />}
         />
         <SettingRow
           label="Allow Full access and computer use"
           description={`Otherwise chats started or continued from a device run in Ask first at most, with computer use off. ${ESCALATION_WARNING}`}
-          control={<Switch checked={r.allowEscalation} onChange={(v) => void setEscalation("allowEscalation", v)} label="Allow Full access and computer use" />}
+          control={<Switch checked={r.allowEscalation} onChange={(v) => void setEscalation("allowEscalation", v)} ariaLabel="Allow Full access and computer use" />}
         />
         <SettingRow
           label="View-only devices can press Stop"
           description="Stopping only reduces activity."
-          control={<Switch checked={r.readOnlyCanStop} onChange={(v) => setRemote({ readOnlyCanStop: v })} label="View-only devices can press Stop" />}
+          control={<Switch checked={r.readOnlyCanStop} onChange={(v) => setRemote({ readOnlyCanStop: v })} ariaLabel="View-only devices can press Stop" />}
         />
         <SettingRow
           label="Ask me before a new device connects"
           description="Each new device waits until you allow it on this PC."
-          control={<Switch checked={r.requireConfirm} onChange={(v) => setRemote({ requireConfirm: v })} label="Ask me before a new device connects" />}
+          control={<Switch checked={r.requireConfirm} onChange={(v) => setRemote({ requireConfirm: v })} ariaLabel="Ask me before a new device connects" />}
         />
       </SettingGroup>
 
@@ -424,7 +424,7 @@ function Panel(): JSX.Element {
         <SettingRow
           label="Keep this PC awake while remote is on"
           description="Only while a device is connected or a run is active. The display can still turn off."
-          control={<Switch checked={r.keepAwake} onChange={(v) => setRemote({ keepAwake: v })} label="Keep this PC awake" />}
+          control={<Switch checked={r.keepAwake} onChange={(v) => setRemote({ keepAwake: v })} ariaLabel="Keep this PC awake" />}
         />
       </SettingGroup>
 
@@ -477,7 +477,7 @@ function Panel(): JSX.Element {
           <SettingRow
             label="Behind a reverse proxy"
             description="Trust forwarded headers from tailscale serve or cloudflared on this PC (loopback only)."
-            control={<Switch checked={r.behindProxy} onChange={(v) => setRemote({ behindProxy: v })} label="Behind a reverse proxy" />}
+            control={<Switch checked={r.behindProxy} onChange={(v) => setRemote({ behindProxy: v })} ariaLabel="Behind a reverse proxy" />}
           />
           {publicExposure && (
             <div className="rm-callout rm-callout--danger" role="alert">

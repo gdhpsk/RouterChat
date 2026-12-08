@@ -17,7 +17,7 @@
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
-.rm-badge:hover { background: var(--bg-hover); color: var(--text-1); }
+.rm-badge:hover { background: color-mix(in srgb, var(--bg-surface) 92%, var(--text-1)); color: var(--text-1); }
 .rm-badge:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .rm-badge[data-tone="ok"] { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok); }
 .rm-badge[data-tone="warn"] { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); }

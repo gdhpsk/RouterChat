@@ -22,9 +22,6 @@
 .ch-row--first { padding-top: var(--sp-6); }
 .ch-row--last { padding-bottom: var(--sp-6); }
 
-/* windowing + browser-level skipping of offscreen message layout */
-.ch-row > .ch-msg { content-visibility: auto; contain-intrinsic-size: auto 320px; }
-.ch-row > .ch-msg.ch-streaming { content-visibility: visible; }
 .ch-enter { animation: ch-fade-up var(--dur-base) var(--ease-out); }
 .ch-flash { animation: ch-flash 1.2s var(--ease-standard); border-radius: var(--r-md); }
 
@@ -211,6 +208,7 @@
 .ch-tool--reply .ch-tool-status, .ch-tool--reply .ch-tool-state { color: var(--info); }
 .ch-tool-glyph { font-weight: var(--fw-semibold); line-height: 1; }
 .ch-tool-glyph-err { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: var(--r-full); background: var(--danger); color: var(--on-accent); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); }
+:root[data-theme="dark"] .ch-tool-glyph-err { color: var(--bg-app); }
 .ch-tool-icon { flex: none; color: var(--text-3); }
 .ch-tool-verb { flex: none; color: var(--text-1); font-weight: var(--fw-medium); }
 .ch-tool-target { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); }
@@ -251,7 +249,7 @@
   background: var(--bg-surface); color: var(--text-1);
   font: inherit; font-size: var(--fs-xs); cursor: pointer;
 }
-.ch-read-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.ch-read-btn:hover { background: color-mix(in srgb, var(--bg-surface) 92%, var(--text-1)); border-color: var(--border-strong); }
 .ch-read-stop { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); font-weight: var(--fw-medium); }
 .ch-read-stop:hover { background: var(--accent-soft); color: var(--accent); filter: brightness(0.96); }
 .ch-read-rate { font-variant-numeric: tabular-nums; color: var(--text-2); min-width: 3.2em; justify-content: center; }
@@ -365,7 +363,7 @@
   z-index: var(--z-sticky);
   animation: ch-fade-up var(--dur-fast) var(--ease-out);
 }
-.ch-jump:hover { background: var(--bg-hover); }
+.ch-jump:hover { background: color-mix(in srgb, var(--bg-raised) 92%, var(--text-1)); }
 
 /* find bar */
 .ch-find {
@@ -394,7 +392,7 @@
   background: var(--bg-surface); color: var(--text-2); font: inherit; font-size: var(--fs-sm); cursor: pointer;
   max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ch-starter:hover { border-color: var(--border-strong); color: var(--text-1); background: var(--bg-hover); }
+.ch-starter:hover { border-color: var(--border-strong); color: var(--text-1); background: color-mix(in srgb, var(--bg-surface) 92%, var(--text-1)); }
 .ch-favorites { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-1); opacity: 0.8; }
 .ch-favorites:hover { opacity: 1; }
 .ch-favorites-label { font-size: var(--fs-xs); color: var(--text-3); margin-right: var(--sp-1); }

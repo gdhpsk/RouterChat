@@ -294,7 +294,7 @@
 .cp-card.is-warn > svg { color: var(--warn); }
 .cp-card-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-card-muted { color: var(--text-3); }
-.cp-card-actions { display: flex; gap: var(--sp-1); flex: none; }
+.cp-card-actions { display: flex; align-items: center; gap: var(--sp-1); flex: none; }
 
 /* ── + menu popovers */
 .cp-lib-pop { padding: var(--sp-1); display: flex; flex-direction: column; gap: var(--sp-1); max-height: 420px; }

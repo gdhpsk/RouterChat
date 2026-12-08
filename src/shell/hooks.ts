@@ -9,16 +9,28 @@ import { fmtElapsed } from "./model/common";
 function subscribeResize(fn: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener("resize", fn);
-  return () => window.removeEventListener("resize", fn);
+  let ro: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== "undefined" && typeof document !== "undefined" && document.documentElement) {
+    ro = new ResizeObserver(fn);
+    ro.observe(document.documentElement);
+  }
+  return () => {
+    window.removeEventListener("resize", fn);
+    ro?.disconnect();
+  };
 }
-const getWidth = () => (typeof window === "undefined" ? 1440 : window.innerWidth);
+
+export function currentWindowWidth(): number {
+  if (typeof window === "undefined") return 1280;
+  return window.innerWidth > 0 ? window.innerWidth : document.documentElement?.clientWidth || 1280;
+}
 
 export function useWindowWidth(): number {
-  return useSyncExternalStore(subscribeResize, getWidth, getWidth);
+  return useSyncExternalStore(subscribeResize, currentWindowWidth, currentWindowWidth);
 }
 
 export function useBreakpoint(): Breakpoint {
-  const get = useCallback(() => breakpointFor(getWidth()), []);
+  const get = useCallback(() => breakpointFor(currentWindowWidth()), []);
   return useSyncExternalStore(subscribeResize, get, get);
 }
 

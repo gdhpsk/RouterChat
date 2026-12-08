@@ -30,6 +30,7 @@
   --sp-1:   calc(4px  * var(--density));
   --sp-1-5: calc(6px  * var(--density));
   --sp-2:   calc(8px  * var(--density));
+  --sp-2-5: calc(10px * var(--density));
   --sp-3:   calc(12px * var(--density));
   --sp-4:   calc(16px * var(--density));
   --sp-5:   calc(20px * var(--density));

@@ -111,10 +111,10 @@ export function MemoryTab({ itemId, clearItem }: { itemId?: string; clearItem: (
       <p className="lb-note lb-note--quiet">Incognito chats never read or write memory.</p>
 
       <form
-        className="lb-mem-add"
+        className={`lb-mem-add${enabled ? "" : " is-disabled"}`}
         onSubmit={(e) => {
           e.preventDefault();
-          add();
+          if (enabled) add();
         }}
       >
         <TextArea
@@ -123,19 +123,20 @@ export function MemoryTab({ itemId, clearItem }: { itemId?: string; clearItem: (
           autoGrow
           maxHeight="20vh"
           maxLength={MAX_FACT}
-          placeholder="Add a fact, e.g. “I prefer metric units” or “Our API is written in Rust”"
+          disabled={!enabled}
+          placeholder={enabled ? "Add a fact, e.g. “I prefer metric units” or “Our API is written in Rust”" : "Turn Memory on to add facts"}
           aria-label="New fact"
           onChange={(e) => setNewText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              add();
+              if (enabled) add();
             }
           }}
         />
         <div className="lb-mem-add-row">
-          <Select<ScopeKey> size="sm" ariaLabel="Where it applies" value={newScope} onChange={setNewScope} options={[{ value: "global", label: "Everywhere" }, ...projectOptions.map((o) => ({ ...o, group: "Projects" }))]} />
-          <Button size="sm" variant="primary" icon="plus" type="submit" disabled={!newText.trim()}>
+          <Select<ScopeKey> size="sm" disabled={!enabled} ariaLabel="Where it applies" value={newScope} onChange={setNewScope} options={[{ value: "global", label: "Everywhere" }, ...projectOptions.map((o) => ({ ...o, group: "Projects" }))]} />
+          <Button size="sm" variant="primary" icon="plus" type="submit" disabled={!enabled || !newText.trim()}>
             Remember
           </Button>
         </div>

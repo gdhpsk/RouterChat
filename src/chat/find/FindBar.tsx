@@ -36,9 +36,14 @@ export function FindBar(): JSX.Element | null {
     const el = rootRef.current;
     if (!el) return;
     el.rcClose = closeFind;
-    const onClose = () => closeFind();
+    const onClose = (e: Event) => {
+      e.preventDefault();
+      closeFind();
+    };
+    el.addEventListener("rc-find-close", onClose);
     el.addEventListener("rc:close", onClose);
     return () => {
+      el.removeEventListener("rc-find-close", onClose);
       el.removeEventListener("rc:close", onClose);
       delete el.rcClose;
     };
@@ -73,7 +78,7 @@ export function FindBar(): JSX.Element | null {
       </span>
       <IconButton icon="chevron-left" size="xs" label="Previous match" kbd="Shift+Enter" disabled={!count} onClick={() => moveFind(-1)} />
       <IconButton icon="chevron-right" size="xs" label="Next match" kbd="Enter" disabled={!count} onClick={() => moveFind(1)} />
-      <IconButton icon="x" size="xs" label="Close" kbd="Esc" onClick={closeFind} />
+      <IconButton icon="x" size="xs" label="Close" kbd="Esc" data-rc-find-close="" onClick={closeFind} />
     </div>
   );
 }

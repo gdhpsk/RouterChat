@@ -61,7 +61,7 @@ export default function LibraryPage(): JSX.Element {
       <nav className="lb-nav" aria-label="Library">
         <button type="button" className="lb-back" onClick={() => closePage()}>
           <Icon name="chevron-left" size={16} />
-          <span>Back to chats</span>
+          <span>Back to app</span>
         </button>
         <h1 className="lb-nav-title">Library</h1>
         <ul className="lb-nav-list">
@@ -81,7 +81,7 @@ export default function LibraryPage(): JSX.Element {
           ))}
         </ul>
       </nav>
-      <main className="lb-main" aria-label={NAV.find((n) => n.tab === tab)?.label}>
+      <section className="lb-main" aria-label={NAV.find((n) => n.tab === tab)?.label}>
         <div className="lb-content">
           <ErrorBoundary key={tab} region={`library:${tab}`}>
             {tab === "assistants" && <AssistantsTab itemId={itemId} clearItem={clearItem} />}
@@ -91,7 +91,7 @@ export default function LibraryPage(): JSX.Element {
             {tab === "artifacts" && <ArtifactsTab />}
           </ErrorBoundary>
         </div>
-      </main>
+      </section>
     </div>
   );
 }

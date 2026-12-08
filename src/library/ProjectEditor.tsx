@@ -23,6 +23,7 @@ import { listAssistants, startChatInProject } from "./actions";
 import { knowledgeFit } from "./chunk";
 import { addKnowledgeFromPaths, attachFilesToProject, discardDraftKnowledge, formatBytes, knowledgeTotals, pickKnowledgeFiles, removeKnowledgeFile, storeKnowledge } from "./knowledge";
 import { ColorSwatches, EmojiPicker, Field, confirmDiscard } from "./parts";
+import "./library.css";
 
 export function blankProject(): Project {
   const t = Date.now();
