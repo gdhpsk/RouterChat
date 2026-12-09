@@ -1,5 +1,5 @@
-// Tokens row above the textarea: attachments (thumbnails), active tools (removable), "Planning" badge and the
-// image-mode aspect/size chips.
+// Tokens row above the textarea: attachments (thumbnails), active tools (removable), "Planning" badge,
+// image-mode aspect/size chips, and modality-specific quick parameter chips.
 import { memo } from "react";
 import type { Attachment, ChatTools, McpServerConfig, McpServerState } from "../core/types";
 import { useBlobUrl } from "../state/hooks";
@@ -8,6 +8,16 @@ import { Icon } from "../ui/icons";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { resolveConnectors } from "./logic/permission";
 import { ASPECTS, SIZES } from "./logic/imageMode";
+import {
+  SPEECH_FORMATS,
+  SPEECH_SPEEDS,
+  SPEECH_VOICES,
+  VIDEO_ASPECTS,
+  VIDEO_DURATIONS,
+  VIDEO_RESOLUTIONS,
+  type SpeechParamView,
+  type VideoParamView,
+} from "./logic/modality";
 
 export interface PendingAttachment {
   att: Attachment;
@@ -23,7 +33,7 @@ function fmtSize(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-const KIND_ICON = { image: "image", pdf: "file", audio: "volume", text: "file" } as const;
+const KIND_ICON = { image: "image", pdf: "file", audio: "volume", video: "video", text: "file" } as const;
 
 const AttachmentToken = memo(function AttachmentToken({ p, onRemove }: { p: PendingAttachment; onRemove: (id: string) => void }) {
   const ref = p.url ? undefined : p.att.thumbRef ?? (p.att.dataUrl?.startsWith("rcblob:") ? p.att.dataUrl : undefined);
@@ -49,14 +59,37 @@ export interface TokensRowProps {
   states: Record<string, McpServerState>;
   planning: boolean;
   imageMode: { aspect: string | null; size: string | null } | null;
+  speechMode?: SpeechParamView | null;
+  videoMode?: VideoParamView | null;
+  audioReply?: { enabled: boolean; voice: string } | null;
+  decisionChip?: { label: string; open: boolean; removable: boolean } | null;
+  rerankChip?: { count: number; open: boolean } | null;
   onToolOff: (which: "web" | "computer" | "connectors" | { connector: string } | "image") => void;
   onImageOption: (which: "aspect" | "size", value: string | null) => void;
+  onSpeechOption?: (which: "voice" | "format" | "speed", value: string | number | null) => void;
+  onVideoOption?: (which: "duration" | "resolution" | "aspectRatio", value: string | null) => void;
+  onToggleAudioReply?: () => void;
+  onAudioVoice?: (voice: string) => void;
+  onToggleDecision?: () => void;
+  onDisableDecision?: () => void;
+  onToggleRerank?: () => void;
 }
 
 export const TokensRow = memo(function TokensRow(p: TokensRowProps): JSX.Element | null {
   const connectorIds = resolveConnectors(p.tools.connectors, p.servers);
   const named = p.servers.filter((s) => connectorIds.includes(s.id));
-  const any = p.attachments.length || p.tools.web || p.tools.computer || named.length || p.planning || p.imageMode;
+  const any =
+    p.attachments.length ||
+    p.tools.web ||
+    p.tools.computer ||
+    named.length ||
+    p.planning ||
+    p.imageMode ||
+    p.speechMode ||
+    p.videoMode ||
+    p.audioReply ||
+    p.decisionChip ||
+    p.rerankChip;
   if (!any) return null;
   const optionItems = (which: "aspect" | "size", current: string | null): MenuItem[] => [
     { id: "auto", type: "radio", group: which, label: "Model default", checked: current === null, onSelect: () => p.onImageOption(which, null) },
@@ -129,6 +162,196 @@ export const TokensRow = memo(function TokensRow(p: TokensRowProps): JSX.Element
             }
           />
         </>
+      )}
+      {p.speechMode && (
+        <>
+          <Menu
+            items={SPEECH_VOICES.map<MenuItem>((v) => ({
+              id: v,
+              type: "radio",
+              group: "speech-voice",
+              label: v,
+              checked: p.speechMode?.voice === v,
+              onSelect: () => p.onSpeechOption?.("voice", v),
+            }))}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Speech voice">
+                <Icon name="volume" size={12} />
+                {p.speechMode.voice}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+          <Menu
+            items={SPEECH_FORMATS.map<MenuItem>((f) => ({
+              id: f,
+              type: "radio",
+              group: "speech-format",
+              label: f.toUpperCase(),
+              checked: p.speechMode?.format === f,
+              onSelect: () => p.onSpeechOption?.("format", f),
+            }))}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Audio format">
+                {p.speechMode.format.toUpperCase()}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+          <Menu
+            items={SPEECH_SPEEDS.map<MenuItem>((sp) => ({
+              id: String(sp),
+              type: "radio",
+              group: "speech-speed",
+              label: sp === 1 ? "1.0×" : `${sp}×`,
+              checked: p.speechMode?.speed === sp,
+              onSelect: () => p.onSpeechOption?.("speed", sp),
+            }))}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Speech speed">
+                {p.speechMode.speed === 1 ? "1.0×" : `${p.speechMode.speed}×`}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+        </>
+      )}
+      {p.videoMode && (
+        <>
+          <Menu
+            items={[
+              { id: "auto", type: "radio", group: "vid-dur", label: "Model default", checked: p.videoMode.duration === null, onSelect: () => p.onVideoOption?.("duration", null) },
+              ...VIDEO_DURATIONS.map<MenuItem>((d) => ({
+                id: d,
+                type: "radio",
+                group: "vid-dur",
+                label: `${d}s`,
+                checked: p.videoMode?.duration === d,
+                onSelect: () => p.onVideoOption?.("duration", d),
+              })),
+            ]}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Video duration">
+                <Icon name="video" size={12} />
+                {p.videoMode.duration ? `${p.videoMode.duration}s` : "Duration"}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+          <Menu
+            items={[
+              { id: "auto", type: "radio", group: "vid-res", label: "Model default", checked: p.videoMode.resolution === null, onSelect: () => p.onVideoOption?.("resolution", null) },
+              ...VIDEO_RESOLUTIONS.map<MenuItem>((r) => ({
+                id: r,
+                type: "radio",
+                group: "vid-res",
+                label: r,
+                checked: p.videoMode?.resolution === r,
+                onSelect: () => p.onVideoOption?.("resolution", r),
+              })),
+            ]}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Video resolution">
+                {p.videoMode.resolution ?? "Resolution"}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+          <Menu
+            items={[
+              { id: "auto", type: "radio", group: "vid-ar", label: "Model default", checked: p.videoMode.aspectRatio === null, onSelect: () => p.onVideoOption?.("aspectRatio", null) },
+              ...VIDEO_ASPECTS.map<MenuItem>((ar) => ({
+                id: ar,
+                type: "radio",
+                group: "vid-ar",
+                label: ar,
+                checked: p.videoMode?.aspectRatio === ar,
+                onSelect: () => p.onVideoOption?.("aspectRatio", ar),
+              })),
+            ]}
+            placement="top-start"
+            trigger={
+              <button type="button" className="cp-mini-chip" title="Video aspect ratio">
+                {p.videoMode.aspectRatio ?? "Aspect"}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+          />
+        </>
+      )}
+      {p.audioReply && (
+        <>
+          <button
+            type="button"
+            className={`cp-mini-chip${p.audioReply.enabled ? " is-active" : ""}`}
+            aria-pressed={p.audioReply.enabled}
+            title="Request spoken audio reply alongside text"
+            onClick={p.onToggleAudioReply}
+          >
+            <Icon name="waveform" size={12} />
+            Audio reply
+          </button>
+          {p.audioReply.enabled && (
+            <Menu
+              items={SPEECH_VOICES.map<MenuItem>((v) => ({
+                id: v,
+                type: "radio",
+                group: "audio-voice",
+                label: v,
+                checked: p.audioReply?.voice === v,
+                onSelect: () => p.onAudioVoice?.(v),
+              }))}
+              placement="top-start"
+              trigger={
+                <button type="button" className="cp-mini-chip" title="Audio reply voice">
+                  {p.audioReply.voice}
+                  <Icon name="chevron-down" size={12} />
+                </button>
+              }
+            />
+          )}
+        </>
+      )}
+      {p.decisionChip && (
+        <span className="cp-mini-chip-group">
+          <button
+            type="button"
+            className={`cp-mini-chip${p.decisionChip.open ? " is-active" : ""}`}
+            aria-expanded={p.decisionChip.open}
+            title="Edit Decisions API rubric"
+            onClick={p.onToggleDecision}
+          >
+            <Icon name="list-check" size={12} />
+            {p.decisionChip.label}
+          </button>
+          {p.decisionChip.removable && (
+            <button
+              type="button"
+              className="cp-att-x"
+              aria-label="Disable Decisions rubric"
+              onClick={p.onDisableDecision}
+            >
+              <Icon name="x" size={12} />
+            </button>
+          )}
+        </span>
+      )}
+      {p.rerankChip && (
+        <button
+          type="button"
+          className={`cp-mini-chip${p.rerankChip.open ? " is-active" : ""}`}
+          aria-expanded={p.rerankChip.open}
+          title="Edit candidate documents for reranking"
+          onClick={p.onToggleRerank}
+        >
+          <Icon name="sort" size={12} />
+          {p.rerankChip.count} {p.rerankChip.count === 1 ? "doc" : "docs"}
+        </button>
       )}
     </div>
   );

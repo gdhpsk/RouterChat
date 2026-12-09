@@ -1,10 +1,17 @@
-// Settings ▸ General (§2.13): startup mode, sending, titles, utility model, notifications, tray, autostart, quick ask.
-import type { ConvMode } from "../../core/types";
+// Settings ▸ General (§2.13): startup mode, sending, titles, utility model, voice, notifications, tray, autostart, quick ask.
+import { useMemo } from "react";
+import type { ConvMode, VoiceSettings } from "../../core/types";
+import { shortModelName } from "../../core/format";
+import { keyStore, providers } from "../../providers";
+import { useCatalog } from "../../providers/hooks";
 import { updateSettings } from "../../state/actions";
-import { shallowEqual } from "../../state/createStore";
+import { shallowEqual, useStore } from "../../state/createStore";
 import { useSettings } from "../../state/hooks";
+import { DEFAULT_VOICE_SETTINGS } from "../../storage/settings";
+import { VOICE_TTS_SPEEDS, VOICE_TTS_VOICES, listSttModels, listTtsModels } from "../../composer/logic/voice";
 import { NumberField } from "../../ui/NumberField";
 import { Segmented } from "../../ui/Segmented";
+import { Select, type SelectOption } from "../../ui/Select";
 import { SettingGroup, SettingRow } from "../../ui/SettingRow";
 import { Switch } from "../../ui/Switch";
 import { ModelField, SectionHeader } from "../common";
@@ -24,10 +31,47 @@ export default function GeneralSection(): JSX.Element {
     launchAtLogin: x.desktop.launchAtLogin,
     remoteOn: x.remote.enabled,
     developerMode: x.developerMode,
+    providers: x.providers,
+    voice: x.voice,
   }), shallowEqual);
+  const catalogModels = useCatalog((c) => c.models);
+  const keyState = useStore(keyStore, (k) => k);
+  const voice: VoiceSettings = useMemo(
+    () => (s.voice ? { ...DEFAULT_VOICE_SETTINGS, ...s.voice } : DEFAULT_VOICE_SETTINGS),
+    [s.voice],
+  );
+  const hasKey = (id: string) => providers.providerHasKey(id);
+  const sttOptions = useMemo<SelectOption<string>[]>(() => {
+    const list = listSttModels(s.providers, hasKey, catalogModels);
+    const out: SelectOption<string>[] = [{ value: "__auto__", label: "Auto (best keyed provider)" }];
+    for (const m of list) out.push({ value: m.ref, label: shortModelName(m.ref, m.label), hint: m.providerLabel, group: m.providerLabel });
+    if (voice.sttModel && !out.some((o) => o.value === voice.sttModel)) {
+      out.push({ value: voice.sttModel, label: shortModelName(voice.sttModel) });
+    }
+    return out;
+  }, [s.providers, catalogModels, keyState, voice.sttModel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ttsOptions = useMemo<SelectOption<string>[]>(() => {
+    const list = listTtsModels(s.providers, hasKey, catalogModels);
+    const out: SelectOption<string>[] = [{ value: "__browser__", label: "Browser built-in speech", hint: "Free, local" }];
+    for (const m of list) out.push({ value: m.ref, label: shortModelName(m.ref, m.label), hint: m.providerLabel, group: m.providerLabel });
+    if (voice.ttsModel && !out.some((o) => o.value === voice.ttsModel)) {
+      out.push({ value: voice.ttsModel, label: shortModelName(voice.ttsModel) });
+    }
+    return out;
+  }, [s.providers, catalogModels, keyState, voice.ttsModel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ttsVoiceOptions = useMemo<SelectOption<string>[]>(() => {
+    const out: SelectOption<string>[] = VOICE_TTS_VOICES.map((v) => ({ value: v, label: v }));
+    if (voice.ttsVoice && !out.some((o) => o.value === voice.ttsVoice)) {
+      out.push({ value: voice.ttsVoice, label: voice.ttsVoice });
+    }
+    return out;
+  }, [voice.ttsVoice]);
+
   const meta = sectionMeta("general")!;
   const notify = (patch: Partial<typeof s.notifications>) => updateSettings((x) => ({ ...x, notifications: { ...x.notifications, ...patch } }));
   const desktop = (patch: Partial<{ closeToTray: boolean; launchAtLogin: boolean }>) => updateSettings((x) => ({ ...x, desktop: { ...x.desktop, ...patch } }));
+  const patchVoice = (patch: Partial<VoiceSettings>) =>
+    updateSettings((x) => ({ ...x, voice: { ...DEFAULT_VOICE_SETTINGS, ...x.voice, ...patch } }));
 
   return (
     <div className="st-section">
@@ -69,6 +113,89 @@ export default function GeneralSection(): JSX.Element {
           label="Utility model for titles & compaction"
           description="Used for titles, conversation summaries and commit messages. “Same as chat” uses each conversation's model."
           control={<ModelField purpose="utility" value={s.utilityModel} allowNone onChange={(ref) => updateSettings({ utilityModel: ref })} />}
+        />
+      </SettingGroup>
+
+      <SettingGroup title="Voice & Talk-to-AI" description="Speak to any model via speech-to-text, with optional spoken replies.">
+        <SettingRow
+          id="general-voice-autosend"
+          label="Talk to AI (auto-send voice)"
+          description="Automatically send transcribed voice messages to the active model."
+          control={<Switch checked={voice.autoSend} onChange={(v) => patchVoice({ autoSend: v })} ariaLabel="Talk to AI (auto-send voice)" />}
+        />
+        <SettingRow
+          id="general-voice-autospeak"
+          label="Speak AI replies aloud"
+          description="Read assistant responses aloud after you send a voice message."
+          control={<Switch checked={voice.autoSpeak} onChange={(v) => patchVoice({ autoSpeak: v })} ariaLabel="Speak AI replies aloud" />}
+        />
+        <SettingRow
+          id="general-voice-continuous"
+          label="Hands-free loop"
+          description="Automatically start listening again after the AI finishes speaking."
+          control={
+            <Switch
+              checked={voice.continuous}
+              disabled={!voice.autoSend || !voice.autoSpeak}
+              onChange={(v) => patchVoice({ continuous: v })}
+              ariaLabel="Hands-free loop"
+            />
+          }
+        />
+        <SettingRow
+          id="general-voice-stt"
+          label="Speech-to-Text (STT) model"
+          description="Model used to transcribe your microphone recording."
+          control={
+            <Select
+              size="sm"
+              ariaLabel="Speech-to-Text model"
+              width={220}
+              value={voice.sttModel ?? "__auto__"}
+              options={sttOptions}
+              onChange={(v) => patchVoice({ sttModel: v === "__auto__" ? null : v })}
+            />
+          }
+        />
+        <SettingRow
+          id="general-voice-tts"
+          label="Text-to-Speech (TTS) model"
+          description="Voice engine used to read replies aloud."
+          control={
+            <Select
+              size="sm"
+              ariaLabel="Text-to-Speech model"
+              width={220}
+              value={voice.ttsModel ?? "__browser__"}
+              options={ttsOptions}
+              onChange={(v) => patchVoice({ ttsModel: v === "__browser__" ? null : v })}
+            />
+          }
+        />
+        <SettingRow
+          id="general-voice-tts-voice"
+          label="Speech voice & speed"
+          description="Voice persona and playback speed for spoken replies."
+          control={
+            <span className="st-inline">
+              <Select
+                size="sm"
+                ariaLabel="Speech voice"
+                width={120}
+                value={voice.ttsVoice}
+                options={ttsVoiceOptions}
+                onChange={(v) => patchVoice({ ttsVoice: v })}
+              />
+              <Select
+                size="sm"
+                ariaLabel="Speech speed"
+                width={84}
+                value={String(voice.ttsSpeed)}
+                options={VOICE_TTS_SPEEDS.map((sp) => ({ value: String(sp), label: sp === 1 ? "1.0×" : `${sp}×` }))}
+                onChange={(v) => patchVoice({ ttsSpeed: Number(v) })}
+              />
+            </span>
+          }
         />
       </SettingGroup>
 

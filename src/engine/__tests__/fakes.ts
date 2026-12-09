@@ -1,10 +1,16 @@
 // Test doubles for the engine: a scripted ProvidersApi and a fake Rust `call()`.
-import type { MessageStats, ToolCall } from "../../core/types";
+import type { DecisionResult, Dialect, EmbeddingResult, GeneratedAudio, GeneratedVideo, MessageStats, RerankResult, ToolCall } from "../../core/types";
 import type { ChatRequest, ProvidersApi, RunModelArgs, RunModelResult, WireRequest } from "../../providers/types";
 
 export interface Step {
   content?: string;
   reasoning?: string;
+  images?: string[];
+  audio?: GeneratedAudio[];
+  videos?: GeneratedVideo[];
+  decision?: DecisionResult;
+  embedding?: EmbeddingResult;
+  rerank?: RerankResult;
   toolCalls?: ToolCall[];
   meta?: Partial<MessageStats>;
   /** thrown after the deltas */
@@ -42,6 +48,7 @@ export interface FakeProviders extends ProvidersApi {
   utilityReply: string;
   hasKey: Record<string, boolean | null>;
   contextLength?: number;
+  dialect?: Dialect;
 }
 
 export function fakeProviders(steps: Step[] = []): FakeProviders {
@@ -65,6 +72,12 @@ export function fakeProviders(steps: Step[] = []): FakeProviders {
         if (step.content.length > half) a.onDelta({ content: step.content.slice(half) });
       }
       if (step.toolCalls) a.onDelta({ toolCalls: step.toolCalls });
+      if (step.images?.length) a.onDelta({ images: step.images });
+      if (step.audio?.length) a.onDelta({ audio: step.audio });
+      if (step.videos?.length) a.onDelta({ videos: step.videos });
+      if (step.decision) a.onDelta({ decision: step.decision });
+      if (step.embedding) a.onDelta({ embedding: step.embedding });
+      if (step.rerank) a.onDelta({ rerank: step.rerank });
       if (step.hang) {
         await new Promise<void>((resolve) => {
           if (a.signal.aborted) return resolve();
@@ -87,7 +100,7 @@ export function fakeProviders(steps: Step[] = []): FakeProviders {
         providerId,
         modelId,
         model: undefined,
-        dialect: "openai-chat",
+        dialect: p.dialect ?? "openai-chat",
         system: args.system,
         messages: args.messages.filter((m) => !m.pending && !m.notice),
         tools: args.tools,

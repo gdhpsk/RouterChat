@@ -16,7 +16,8 @@ export interface ProviderDefImpl extends ProviderDef {
 
 export const ALL_CANONICAL: CanonicalParam[] = [
   "temperature", "topP", "topK", "minP", "topA", "frequencyPenalty", "presencePenalty", "repetitionPenalty", "seed", "logitBias",
-  "maxTokens", "stop", "verbosity", "logprobs", "topLogprobs", "modalities", "imageConfig", "reasoning", "responseFormat", "tools",
+  "maxTokens", "stop", "verbosity", "logprobs", "topLogprobs", "modalities", "imageConfig", "audio", "speech", "videoConfig",
+  "rerankTopN", "embeddingDimensions", "reasoning", "responseFormat", "tools",
   "toolChoice", "parallelToolCalls", "serviceTier", "user", "webSearch", "promptCache",
 ];
 

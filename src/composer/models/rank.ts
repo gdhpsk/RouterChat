@@ -1,7 +1,8 @@
 // Model popover ranking and picker data shaping (pure): scoped queries, favorites → recent → fuzzy ranking,
 // family rows with "via" routes, facets, sorting.
-import type { ModelInfo, ModelRef } from "../../core/types";
+import type { Modality, ModelInfo, ModelRef } from "../../core/types";
 import { fuzzyScore } from "../../ui/fuzzy";
+import type { IconName } from "../../ui/icons";
 
 /* ───────────────────────── queries */
 
@@ -162,6 +163,83 @@ export function buildFamilyRows(models: readonly ModelInfo[], opts: { familyRout
   return rows;
 }
 
+/* ───────────────────────── modality tabs & badges */
+
+export type ModalityFacet =
+  | "all"
+  | "text"
+  | "image"
+  | "video"
+  | "speech"
+  | "decisions"
+  | "embeddings"
+  | "rerank"
+  | "transcription"
+  | "audio";
+
+export const MODALITY_TABS: readonly { id: ModalityFacet; label: string; icon: IconName }[] = [
+  { id: "all", label: "All", icon: "sparkles" },
+  { id: "text", label: "Text", icon: "message" },
+  { id: "image", label: "Image", icon: "image" },
+  { id: "video", label: "Video", icon: "video" },
+  { id: "speech", label: "Speech", icon: "volume" },
+  { id: "decisions", label: "Decisions", icon: "list-check" },
+  { id: "embeddings", label: "Embeddings", icon: "database" },
+  { id: "rerank", label: "Rerank", icon: "sort" },
+  { id: "transcription", label: "Transcription", icon: "mic" },
+  { id: "audio", label: "Audio", icon: "waveform" },
+];
+
+const NON_TEXT_MODALITY_BADGES: readonly { id: Modality; label: string }[] = [
+  { id: "image", label: "Image" },
+  { id: "video", label: "Video" },
+  { id: "speech", label: "Speech" },
+  { id: "decisions", label: "Decisions" },
+  { id: "embeddings", label: "Embed" },
+  { id: "rerank", label: "Rerank" },
+  { id: "transcription", label: "STT" },
+  { id: "audio", label: "Audio" },
+];
+
+/** Compact non-text output modality badges for a model row. */
+export function modelModalityBadges(m: ModelInfo): { id: Modality; label: string }[] {
+  const out: { id: Modality; label: string }[] = [];
+  for (const b of NON_TEXT_MODALITY_BADGES) {
+    if (m.caps.output.includes(b.id)) out.push(b);
+  }
+  return out;
+}
+
+/** Whether a model matches the selected output modality facet. */
+export function matchesModality(m: ModelInfo, modality: ModalityFacet | undefined): boolean {
+  if (!modality || modality === "all") return true;
+  return m.caps.output.includes(modality);
+}
+
+/** Live model counts for each modality tab (all + all 9 OpenRouter output modalities). */
+export function modalityCounts(models: readonly ModelInfo[]): Record<ModalityFacet, number> {
+  const counts: Record<ModalityFacet, number> = {
+    all: models.length,
+    text: 0,
+    image: 0,
+    video: 0,
+    speech: 0,
+    decisions: 0,
+    embeddings: 0,
+    rerank: 0,
+    transcription: 0,
+    audio: 0,
+  };
+  for (const m of models) {
+    for (const mod of m.caps.output) {
+      if (mod in counts) {
+        counts[mod as ModalityFacet]++;
+      }
+    }
+  }
+  return counts;
+}
+
 /* ───────────────────────── facets */
 
 export type CapFacet = "tools" | "vision" | "reasoning" | "imageOut" | "structured" | "free" | "local";
@@ -200,6 +278,8 @@ export interface PickerFilter {
   /** empty = all providers */
   providers: readonly string[];
   caps: readonly CapFacet[];
+  /** output modality facet; omitted or "all" = all modalities */
+  modality?: ModalityFacet;
   /** max input price, USD per 1M tokens; null = any */
   maxPrice: number | null;
   /** min context length; null = any */
@@ -223,6 +303,7 @@ export function filterModels(
   for (const m of models) {
     if (providers.length && !providers.includes(m.providerId)) continue;
     if (fav && !fav.has(m.ref)) continue;
+    if (!matchesModality(m, f.modality)) continue;
     let ok = true;
     for (const c of f.caps) if (!hasCap(m, c)) ok = false;
     if (!ok) continue;

@@ -14,7 +14,18 @@ export type Decision = "once" | "always" | "deny";
 export type ToolStatus = "running" | "ok" | "error" | "denied" | "cancelled";
 export type ShellKind = "powershell" | "pwsh" | "git-bash" | "cmd" | "wsl";
 /** Ollama and LM Studio use "openai-chat" (their OpenAI-compatible endpoints); there is no native Ollama dialect in v1. */
-export type Dialect = "openai-chat" | "openai-responses" | "anthropic" | "gemini";
+export type Dialect =
+  | "openai-chat"
+  | "openai-responses"
+  | "anthropic"
+  | "gemini"
+  | "decisions"
+  | "speech"
+  | "transcription"
+  | "embeddings"
+  | "rerank"
+  | "video"
+  | "image";
 export type ProviderKind =
   | "openrouter" | "openai" | "anthropic" | "google" | "xai" | "groq" | "deepseek" | "mistral"
   | "together" | "fireworks" | "cerebras" | "ollama" | "lmstudio"
@@ -23,7 +34,7 @@ export type ProviderKind =
 /* ───────────────────────── message parts */
 export interface Attachment {
   id: string;
-  kind: "image" | "pdf" | "audio" | "text";
+  kind: "image" | "pdf" | "audio" | "video" | "text";
   name: string;
   mime: string;
   /** BlobRef once persisted; a data: URL only transiently before ingest. */
@@ -122,6 +133,76 @@ export interface MessageVia {
   deviceName: string;
 }
 
+export interface GeneratedAudio {
+  /** BlobRef once persisted, or data:/https: URL transiently */
+  ref: string;
+  mime: string;
+  transcript?: string;
+  /** provider audio id for multi-turn audio references (OpenAI) */
+  id?: string;
+  expiresAt?: number;
+}
+
+export interface GeneratedVideo {
+  /** BlobRef once persisted, or data:/https: URL transiently */
+  ref: string;
+  mime: string;
+  posterRef?: string;
+  durationSec?: number;
+}
+
+export type DecisionQuestion =
+  | { type: "score"; instructions: string; criteria: string[] }
+  | { type: "noul"; instructions: string }
+  | { type: "choice"; instructions: string; criteria: Record<string, string> };
+
+export type DecisionAnswer =
+  | { type: "score"; score: number; legend?: Record<string, string>; probabilities?: Record<string, number>; confidence?: number }
+  | { type: "noul"; noul: number; confidence?: number }
+  | { type: "choice"; choice: string; probabilities?: Record<string, number>; confidence?: number };
+
+export interface DecisionResult {
+  id?: string;
+  model?: string;
+  provider?: string;
+  answers: Record<string, DecisionAnswer>;
+  /** snapshot of questions sent so the scorecard can render instructions & option descriptions */
+  questions?: Record<string, DecisionQuestion>;
+}
+
+export interface DecisionRubric {
+  presetId?: string;
+  name?: string;
+  questions: Record<string, DecisionQuestion>;
+}
+
+export interface EmbeddingItem {
+  index: number;
+  input: string;
+  vector: number[];
+}
+
+export interface EmbeddingResult {
+  model?: string;
+  provider?: string;
+  dimensions: number;
+  items: EmbeddingItem[];
+}
+
+export interface RerankItem {
+  index: number;
+  relevanceScore: number;
+  document: string;
+}
+
+export interface RerankResult {
+  id?: string;
+  model?: string;
+  provider?: string;
+  query: string;
+  results: RerankItem[];
+}
+
 export interface ChatMessage {
   id: string;
   convId: string;
@@ -139,6 +220,16 @@ export interface ChatMessage {
   attachments?: Attachment[];
   /** generated images: BlobRef or https URL */
   images?: string[];
+  /** generated audio clips (OpenAI / Gemini / OpenRouter audio output) */
+  audio?: GeneratedAudio[];
+  /** generated videos (Veo / Sora / OpenRouter video output) */
+  videos?: GeneratedVideo[];
+  /** structured decision evaluation result (/api/alpha/decisions) */
+  decision?: DecisionResult;
+  /** vector embeddings result (/embeddings) */
+  embedding?: EmbeddingResult;
+  /** document rerank result (/rerank) */
+  rerank?: RerankResult;
   toolCalls?: ToolCall[];
   toolCallId?: string;
   annotations?: Annotation[];
@@ -227,6 +318,10 @@ export interface Conversation {
   alwaysAllow?: string[];
   todos?: Todo[];
   plan?: PlanProposal;
+  /** active Decisions API rubric for this conversation (/api/alpha/decisions) */
+  decisionRubric?: DecisionRubric;
+  /** candidate documents for Rerank models (/rerank) */
+  rerankDocs?: string[];
   /** denormalised for sidebar/title bar without loading messages */
   messageCount: number;
   nextSeq: number;
@@ -507,7 +602,18 @@ export interface ProviderConfig {
   lastError?: string;
 }
 
-export type Modality = "text" | "image" | "pdf" | "audio" | "video" | "file";
+export type Modality =
+  | "text"
+  | "image"
+  | "pdf"
+  | "audio"
+  | "video"
+  | "file"
+  | "speech"
+  | "transcription"
+  | "embeddings"
+  | "rerank"
+  | "decisions";
 
 export interface ReasoningCaps {
   control: "effort" | "budget" | "adaptive" | "toggle" | "fixed";
@@ -521,7 +627,8 @@ export interface ReasoningCaps {
 export type CanonicalParam =
   | "temperature" | "topP" | "topK" | "minP" | "topA" | "frequencyPenalty" | "presencePenalty"
   | "repetitionPenalty" | "seed" | "logitBias" | "maxTokens" | "stop" | "verbosity" | "logprobs"
-  | "topLogprobs" | "modalities" | "imageConfig" | "reasoning" | "responseFormat" | "tools"
+  | "topLogprobs" | "modalities" | "imageConfig" | "audio" | "speech" | "videoConfig" | "rerankTopN"
+  | "embeddingDimensions" | "reasoning" | "responseFormat" | "tools"
   | "toolChoice" | "parallelToolCalls" | "serviceTier" | "user" | "webSearch" | "promptCache";
 
 export interface ModelCaps {
@@ -611,6 +718,11 @@ export interface StreamDelta {
   /** appended */ reasoning?: string;
   /** appended */ reasoningDetails?: ReasoningDetail[];
   /** appended (data: URLs or https) */ images?: string[];
+  /** appended */ audio?: GeneratedAudio[];
+  /** appended */ videos?: GeneratedVideo[];
+  /** replaces: structured Decisions API result */ decision?: DecisionResult;
+  /** replaces: vector embeddings result */ embedding?: EmbeddingResult;
+  /** replaces: document rerank result */ rerank?: RerankResult;
   /** replaces: full accumulated list */ toolCalls?: ToolCall[];
   /** appended */ annotations?: Annotation[];
   /** appended */ logprobs?: TokenLogprob[];
@@ -655,6 +767,23 @@ export type LibraryTab = "assistants" | "prompts" | "projects" | "memory";
 
 /** what a picked model is for; decides the full picker's title and action labels */
 export type ModelPurpose = "conversation" | "default-chat" | "default-workspace" | "assistant" | "utility" | "workspace" | "onboarding";
+
+export interface VoiceSettings {
+  /** Preferred STT (Transcription) model ref (e.g. "openrouter:openai/whisper-1"); null = auto-select */
+  sttModel: ModelRef | null;
+  /** Preferred TTS (Speech) model ref (e.g. "openrouter:openai/gpt-4o-mini-tts"); null = browser speechSynthesis */
+  ttsModel: ModelRef | null;
+  /** Voice identifier for Speech/TTS models */
+  ttsVoice: string;
+  /** Playback/generation speed (0.5 – 2.0) */
+  ttsSpeed: number;
+  /** Talk-to-AI mode: auto-send transcribed speech straight to the active chat model */
+  autoSend: boolean;
+  /** Auto-speak AI replies aloud after a voice turn completes */
+  autoSpeak: boolean;
+  /** Hands-free continuous conversation: start listening again after AI finishes speaking */
+  continuous: boolean;
+}
 
 export interface Settings {
   version: 2;
@@ -724,6 +853,8 @@ export interface Settings {
   desktop: { closeToTray: boolean; quickAskHotkey: string | null; launchAtLogin: boolean; checkUpdates: boolean; updateChannel: "stable" | "beta" };
   /** commandId → accelerator(s) ("Ctrl+Shift+K"); null = unbound; missing = defaults */
   keybindings: Record<string, string | string[] | null>;
+  // Voice / Talk-to-AI (STT → AI → TTS)
+  voice?: VoiceSettings;
   onboardingDone: boolean;
   dismissedTips: string[];
 }

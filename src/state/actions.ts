@@ -8,6 +8,7 @@ import type {
   ChatTools,
   ConvMode,
   Conversation,
+  DecisionRubric,
   MessageStats,
   PendingApproval,
   PendingQuestion,
@@ -24,6 +25,7 @@ import { isTauri, call } from "../core/tauri";
 import {
   THUMB_SIZE,
   collectBlobHashes,
+  collectMessageBlobHashes,
   getBlobRecord,
   ingestBytesFull,
   ingestDataUrlFull,
@@ -40,7 +42,7 @@ import {
 } from "../storage/blobs";
 import { DbError, deleteDB, iterate, openDB, txDone, withTx } from "../storage/db";
 import { clearDebugStore, pruneDebug, readDebug, ringPut, writeDebug } from "../storage/debug";
-import { INTERRUPTED_TEXT, MigrationError, deriveStats, previewOf } from "../storage/rows";
+import { INTERRUPTED_TEXT, MigrationError, deriveStats, messagePreview } from "../storage/rows";
 import { persistQueue, type PendingRecord } from "../storage/persistQueue";
 import { repo, type KvRecord, type SchemaMeta } from "../storage/repo";
 import { clearLegacyApiKey as clearLegacyApiKeyImpl, cloneJson, legacyApiKey as legacyApiKeyImpl, readLegacySettings, type LegacySettingsV1 } from "../storage/settings";
@@ -107,11 +109,14 @@ function patchEntry(convId: string, fn: (byId: Record<string, ChatMessage>) => R
   });
 }
 
-/** Preview from the visible path (≤ 140 chars of the last user/assistant text). */
+/** Preview from the visible path (≤ 140 chars of the last user/assistant text or modality output). */
 function previewFromPath(path: ChatMessage[]): string {
   for (let i = path.length - 1; i >= 0; i--) {
     const m = path[i];
-    if ((m.role === "user" || m.role === "assistant") && !m.notice && m.content.trim()) return previewOf(m.content);
+    if ((m.role === "user" || m.role === "assistant") && !m.notice) {
+      const pv = messagePreview(m);
+      if (pv) return pv;
+    }
   }
   return "";
 }
@@ -418,6 +423,34 @@ export function updateConversation(id: string, fn: (c: Conversation) => Conversa
   persistConv(next);
 }
 
+/** Persists or clears the active Decisions API rubric on a conversation. */
+export function setDecisionRubric(convId: string, rubric: DecisionRubric | undefined): void {
+  updateConversation(
+    convId,
+    (c) => {
+      const next = { ...c };
+      if (rubric !== undefined) next.decisionRubric = rubric;
+      else delete next.decisionRubric;
+      return next;
+    },
+    { touch: false },
+  );
+}
+
+/** Persists or clears the candidate documents list for Rerank models on a conversation. */
+export function setRerankDocs(convId: string, docs: string[] | undefined): void {
+  updateConversation(
+    convId,
+    (c) => {
+      const next = { ...c };
+      if (docs !== undefined) next.rerankDocs = [...docs];
+      else delete next.rerankDocs;
+      return next;
+    },
+    { touch: false },
+  );
+}
+
 export function setArchived(ids: string[], archived: boolean): void {
   for (const id of ids) {
     const c = getConv(id);
@@ -596,7 +629,10 @@ export function appendMessage(
     totalCost: conv.totalCost + t.cost,
     totalTokens: conv.totalTokens + t.tokens,
   };
-  if (setLeaf && (m.role === "user" || m.role === "assistant") && !m.notice && m.content.trim()) next.preview = previewOf(m.content);
+  if (setLeaf && (m.role === "user" || m.role === "assistant") && !m.notice) {
+    const pv = messagePreview(m);
+    if (pv) next.preview = pv;
+  }
   if (m.stats?.promptTokens) next.lastContextTokens = (m.stats.promptTokens ?? 0) + (m.stats.completionTokens ?? 0);
   setConv(next);
   persistConv(next);
@@ -622,9 +658,17 @@ export function patchMessage(convId: string, msgId: string, patch: Partial<ChatM
       if (a.cost !== b.cost || a.tokens !== b.tokens) c = { ...c, totalCost: c.totalCost - a.cost + b.cost, totalTokens: c.totalTokens - a.tokens + b.tokens };
       if (next.stats?.promptTokens && next.role === "assistant") c = { ...c, lastContextTokens: (next.stats.promptTokens ?? 0) + (next.stats.completionTokens ?? 0) };
     }
-    if ("content" in patch && (next.role === "user" || next.role === "assistant") && !next.notice && c.currentLeafId === msgId && next.content.trim()) {
-      const pv = previewOf(next.content);
-      if (pv !== c.preview) c = { ...c, preview: pv };
+    const previewKeys =
+      "content" in patch ||
+      "images" in patch ||
+      "audio" in patch ||
+      "videos" in patch ||
+      "decision" in patch ||
+      "embedding" in patch ||
+      "rerank" in patch;
+    if (previewKeys && (next.role === "user" || next.role === "assistant") && !next.notice && c.currentLeafId === msgId) {
+      const pv = messagePreview(next);
+      if (pv && pv !== c.preview) c = { ...c, preview: pv };
     }
     if (c !== conv) {
       setConv(c);
@@ -1431,7 +1475,7 @@ async function runGc(): Promise<void> {
       iterate(tx.objectStore("messages"), null, "next", (c) => {
         const v = c.value as ChatMessage;
         if (!convIds.has(v.convId)) orphans.push(v.id);
-        else collectBlobHashes(v, referenced);
+        else collectMessageBlobHashes(v, referenced);
       }),
       iterate(tx.objectStore("artifacts"), null, "next", (c) => void collectBlobHashes(c.value, referenced)),
       iterate(tx.objectStore("knowledge"), null, "next", (c) => void collectBlobHashes(c.value, referenced)),
@@ -1441,7 +1485,10 @@ async function runGc(): Promise<void> {
   }
   // in-memory rows (incognito conversations, unflushed edits) also keep their blobs
   const mem = new Set<string>();
-  for (const id in msgStore.get().byConv) collectBlobHashes(msgStore.get().byConv[id].byId, mem);
+  for (const id in msgStore.get().byConv) {
+    const byId = msgStore.get().byConv[id].byId;
+    for (const mid in byId) collectMessageBlobHashes(byId[mid], mem);
+  }
   for (const id in artifactStore.get().byId) collectBlobHashes(artifactStore.get().byId[id], mem);
   for (const h of mem) referenced.add(h);
   pruneMemoryOnly(mem);

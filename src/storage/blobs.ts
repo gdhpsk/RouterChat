@@ -1,6 +1,6 @@
 // Content-addressed blob store (performance.md §2.3): data: URLs → SHA-256 → `blobs` → "rcblob:<hash>".
 // Data URLs are decoded manually (base64 → bytes), never with fetch(dataUrl).
-import type { BlobRef, DiffLine, ToolMeta } from "../core/types";
+import type { BlobRef, ChatMessage, DiffLine, ToolMeta } from "../core/types";
 import { capHunks, diffStats, lineDiff } from "../core/diff";
 import { getOne, openDB, reqP, txDone, withTx } from "./db";
 
@@ -36,6 +36,37 @@ export function collectBlobHashes(value: unknown, into: Set<string> = new Set())
   if (!s.includes(BLOB_PREFIX)) return into;
   for (const m of s.matchAll(HASH_RE)) into.add(m[1]);
   return into;
+}
+
+function addBlobRefHash(ref: unknown, into: Set<string>): void {
+  if (isBlobRef(ref)) {
+    const h = hashOf(ref);
+    if (h) into.add(h);
+  }
+}
+
+/** Every blob hash referenced by a ChatMessage (attachments incl. video, images, audio, videos + posters, toolImages, toolMeta snapshots). */
+export function collectMessageBlobHashes(msg: ChatMessage, into: Set<string> = new Set()): Set<string> {
+  if (msg.attachments) {
+    for (const a of msg.attachments) {
+      addBlobRefHash(a.dataUrl, into);
+      addBlobRefHash(a.thumbRef, into);
+    }
+  }
+  if (msg.images) for (const img of msg.images) addBlobRefHash(img, into);
+  if (msg.toolImages) for (const img of msg.toolImages) addBlobRefHash(img, into);
+  if (msg.audio) for (const a of msg.audio) addBlobRefHash(a.ref, into);
+  if (msg.videos) {
+    for (const v of msg.videos) {
+      addBlobRefHash(v.ref, into);
+      addBlobRefHash(v.posterRef, into);
+    }
+  }
+  if (msg.toolMeta) {
+    addBlobRefHash(msg.toolMeta.previousRef, into);
+    addBlobRefHash(msg.toolMeta.afterRef, into);
+  }
+  return collectBlobHashes(msg, into);
 }
 
 /* ───────────────────────── encoding helpers */

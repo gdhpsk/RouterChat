@@ -303,7 +303,18 @@ export function groupTurns(path: ChatMessage[], byId?: Record<string, ChatMessag
     for (const m of msgs) {
       if (m === final) continue;
       if (m.role === "assistant") {
-        if (nonEmpty(m.content) || nonEmpty(m.reasoning) || m.images?.length || m.error) steps.push({ kind: "text", key: `t:${m.id}`, msg: m });
+        if (
+          nonEmpty(m.content) ||
+          nonEmpty(m.reasoning) ||
+          m.images?.length ||
+          m.audio?.length ||
+          m.videos?.length ||
+          m.decision ||
+          m.embedding ||
+          m.rerank ||
+          m.error
+        )
+          steps.push({ kind: "text", key: `t:${m.id}`, msg: m });
         for (const c of m.toolCalls ?? []) steps.push({ kind: "tool", key: `c:${c.id}`, call: c, assistant: m, result: resultByCall.get(c.id) });
       } else if (m.role === "tool") {
         if (m.toolCallId && ownCalls.has(m.toolCallId)) continue;

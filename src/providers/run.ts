@@ -161,8 +161,12 @@ export function retryDelay(e: ProviderError, attempt: number): number | null {
 export async function runModel(a: RunModelArgs): Promise<RunModelResult> {
   if (a.signal.aborted) throw abortError();
   const r = resolveOrThrow(a.request.providerId);
-  const { adapter, req: initialReq } = await adapterFor(a.request, r.def);
-  let curReq = initialReq;
+  let reqIn = a.request;
+  if (reqIn.params.decisionQuestions && r.cfg.kind === "openrouter" && reqIn.dialect === "openai-chat" && isDialectRegistered("decisions")) {
+    reqIn = { ...reqIn, dialect: "decisions", stream: false };
+  }
+  const { adapter, req: initialReq } = await adapterFor(reqIn, r.def);
+  let curReq = adapter.nonStreaming && initialReq.stream ? { ...initialReq, stream: false } : initialReq;
   let wire = buildWire(adapter, curReq, r);
   let debugRequest = debugWire(wire, curReq, r.cfg.label);
   const localTarget = !!r.def.local || isLoopbackUrl(wire.url);
@@ -193,7 +197,17 @@ export async function runModel(a: RunModelArgs): Promise<RunModelResult> {
       wire = buildWire(adapter, curReq, r);
       debugRequest = debugWire(wire, curReq, r.cfg.label);
       try {
-        if (curReq.stream) {
+        if (adapter.execute) {
+          response = await adapter.execute(curReq, makeContext(r.cfg, r.def), wire, {
+            signal: a.signal,
+            onDelta: (d) => {
+              emitted = true;
+              a.onDelta(d);
+            },
+            onMeta,
+            onStatus: a.onStatus,
+          });
+        } else if (curReq.stream && !adapter.nonStreaming) {
           const parser = adapter.createParser(curReq);
           const withExt = parser as typeof parser & {
             comment?: (t: string) => ParserOut[];

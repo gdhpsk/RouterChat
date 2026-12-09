@@ -20,6 +20,18 @@ export function previewOf(text: string): string {
   return t.length > 140 ? t.slice(0, 139) + "…" : t;
 }
 
+/** Human-readable preview snippet for a message, including non-text modality outputs when content is empty. */
+export function messagePreview(m: ChatMessage): string {
+  if (m.content.trim()) return previewOf(m.content);
+  if (m.audio?.length) return previewOf(m.audio[0].transcript?.trim() || "Generated audio");
+  if (m.videos?.length) return "Generated video";
+  if (m.images?.length) return m.images.length === 1 ? "Generated image" : `Generated ${m.images.length} images`;
+  if (m.decision) return "Decision evaluation";
+  if (m.embedding) return `Embeddings (${m.embedding.dimensions}d)`;
+  if (m.rerank) return `Reranked ${m.rerank.results.length} docs`;
+  return "";
+}
+
 /** messageCount, nextSeq, preview (from the visible path), totals (all rows) and last context size. */
 export function deriveStats(rows: ChatMessage[], path: ChatMessage[]): Pick<Conversation, "messageCount" | "nextSeq" | "preview" | "totalCost" | "totalTokens" | "lastContextTokens"> {
   let totalCost = 0;
@@ -35,9 +47,12 @@ export function deriveStats(rows: ChatMessage[], path: ChatMessage[]): Pick<Conv
   let preview = "";
   for (let i = path.length - 1; i >= 0; i--) {
     const m = path[i];
-    if ((m.role === "user" || m.role === "assistant") && !m.notice && m.content.trim()) {
-      preview = previewOf(m.content);
-      break;
+    if ((m.role === "user" || m.role === "assistant") && !m.notice) {
+      const pv = messagePreview(m);
+      if (pv) {
+        preview = pv;
+        break;
+      }
     }
   }
   let lastContextTokens = 0;

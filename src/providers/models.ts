@@ -59,7 +59,10 @@ export function defaultCaps(): ModelCaps {
   };
 }
 
-const MODALITIES: ReadonlySet<string> = new Set(["text", "image", "pdf", "audio", "video", "file"]);
+const MODALITIES: ReadonlySet<string> = new Set([
+  "text", "image", "pdf", "audio", "video", "file",
+  "speech", "transcription", "embeddings", "rerank", "decisions",
+]);
 
 /** Normalises modality names ("file" from OpenRouter also implies PDFs). */
 export function toModalities(list: readonly string[] | undefined | null, fallback: Modality[] = ["text"]): Modality[] {
@@ -87,7 +90,23 @@ export function capsFromOpenRouterEntry(m: Partial<ModelInfo>, source: ModelCaps
   const input = toModalities(m.architecture?.input_modalities);
   const output = toModalities(m.architecture?.output_modalities);
   const params = sp.length ? paramsFromSupported(sp) : null;
-  if (params && output.includes("image")) params.push("modalities", "imageConfig");
+  if (params) {
+    const addParam = (p: CanonicalParam) => {
+      if (!params.includes(p)) params.push(p);
+    };
+    if (output.includes("image")) {
+      addParam("modalities");
+      addParam("imageConfig");
+    }
+    if (output.includes("audio")) {
+      addParam("modalities");
+      addParam("audio");
+    }
+    if (output.includes("speech")) addParam("speech");
+    if (output.includes("video")) addParam("videoConfig");
+    if (output.includes("rerank")) addParam("rerankTopN");
+    if (output.includes("embeddings")) addParam("embeddingDimensions");
+  }
   return {
     input,
     output,

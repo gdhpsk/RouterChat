@@ -1,5 +1,5 @@
 // ParamState + conversation → canonical ChatRequest (providers.md §4.5, §4.8, §5.2 shared rules).
-import type { ChatMessage, Dialect, ModelInfo, ModelRef, ParamState, ProviderConfig, ProviderKind } from "../core/types";
+import type { ChatMessage, DecisionQuestion, Dialect, ModelInfo, ModelRef, ParamState, ProviderConfig, ProviderKind } from "../core/types";
 import { DEFAULT_ON, PARAMS, type ParamSpec } from "../params/schema";
 import { ParamError, coerceValue, isPlainObject, normalizeParamState, parseExtraBody, setPath, toList } from "../params/state";
 import { UNGATED_PARAMS } from "../params/support";
@@ -89,6 +89,9 @@ export function collectParams(state: ParamState, kind: ProviderKind, model: Mode
   const dropped: ChatRequest["dropped"] = [];
   const reasoning: NonNullable<CanonicalParams["reasoning"]> = {};
   const imageConfig: NonNullable<CanonicalParams["imageConfig"]> = {};
+  const audio: NonNullable<CanonicalParams["audio"]> = {};
+  const speech: NonNullable<CanonicalParams["speech"]> = {};
+  const videoConfig: NonNullable<CanonicalParams["videoConfig"]> = {};
   const web: Omit<NonNullable<CanonicalParams["webSearch"]>, "enabled"> = {};
   let tools: ToolDef[] = [];
   let stream: boolean | undefined;
@@ -181,6 +184,28 @@ export function collectParams(state: ParamState, kind: ProviderKind, model: Mode
         if (spec.key === "image_config.aspect_ratio") imageConfig.aspectRatio = String(value);
         else imageConfig.imageSize = String(value);
         break;
+      case "audio":
+        if (spec.key === "audio.voice") audio.voice = String(value);
+        else if (spec.key === "audio.format") audio.format = String(value);
+        break;
+      case "speech":
+        if (spec.key === "speech.voice") speech.voice = String(value);
+        else if (spec.key === "speech.format") speech.format = String(value);
+        else if (spec.key === "speech.speed") speech.speed = Number(value);
+        break;
+      case "videoConfig":
+        if (spec.key === "video_config.duration") {
+          const n = Number(value);
+          if (Number.isFinite(n) && n > 0) videoConfig.duration = n;
+        } else if (spec.key === "video_config.resolution") videoConfig.resolution = String(value);
+        else if (spec.key === "video_config.aspect_ratio") videoConfig.aspectRatio = String(value);
+        break;
+      case "rerankTopN":
+        params.rerankTopN = Number(value);
+        break;
+      case "embeddingDimensions":
+        params.embeddingDimensions = Number(value);
+        break;
       case "reasoning":
         if (spec.key === "reasoning.enabled") reasoning.enabled = value === true;
         else if (spec.key === "reasoning.effort") reasoning.effort = String(value);
@@ -220,6 +245,9 @@ export function collectParams(state: ParamState, kind: ProviderKind, model: Mode
 
   if (Object.keys(reasoning).length) params.reasoning = reasoning;
   if (Object.keys(imageConfig).length) params.imageConfig = imageConfig;
+  if (Object.keys(audio).length) params.audio = audio;
+  if (Object.keys(speech).length) params.speech = speech;
+  if (Object.keys(videoConfig).length) params.videoConfig = videoConfig;
 
   if (webSearch) {
     if (!supported.has("webSearch")) dropped.push({ key: "web", reason: `${label} has no web search` });
@@ -310,6 +338,10 @@ function dialectDrops(dialect: Dialect, kind: ProviderKind, params: CanonicalPar
   }
 }
 
+const NON_STREAMING_DIALECTS: ReadonlySet<Dialect> = new Set([
+  "decisions", "speech", "transcription", "embeddings", "rerank", "video", "image",
+]);
+
 export interface BuildArgs {
   ref: ModelRef;
   system: string;
@@ -319,6 +351,8 @@ export interface BuildArgs {
   tools: ToolDef[];
   convId?: string;
   stream?: boolean;
+  decisionQuestions?: Record<string, DecisionQuestion>;
+  rerankDocs?: string[];
 }
 
 export function buildChatRequest(args: BuildArgs): ChatRequest {
@@ -332,10 +366,16 @@ export function buildChatRequest(args: BuildArgs): ChatRequest {
   const extraBody = parseExtraBody(args.params?.extraBody ?? "");
   const harnessNames = new Set(args.tools.map((t) => t.name));
   const tools = [...args.tools, ...collected.tools.filter((t) => !harnessNames.has(t.name))];
-  const dialect = chooseDialect(r.cfg, r.def, model);
   const params = collected.params;
+  if (args.decisionQuestions && Object.keys(args.decisionQuestions).length) params.decisionQuestions = args.decisionQuestions;
+  if (args.rerankDocs?.length) params.rerankDocs = args.rerankDocs;
+  let dialect = chooseDialect(r.cfg, r.def, model);
+  if (params.decisionQuestions && r.cfg.kind === "openrouter" && isDialectRegistered("decisions")) {
+    dialect = "decisions";
+  }
   const dropped = collected.dropped;
   dialectDrops(dialect, r.cfg.kind, params, dropped);
+  const stream = NON_STREAMING_DIALECTS.has(dialect) ? false : (args.stream ?? collected.stream ?? true);
   const req: ChatRequest = {
     ref,
     providerId,
@@ -348,7 +388,7 @@ export function buildChatRequest(args: BuildArgs): ChatRequest {
     params,
     passthrough: collected.passthrough,
     extraBody,
-    stream: args.stream ?? collected.stream ?? true,
+    stream,
     dropped,
   };
   if (args.convId) req.convId = args.convId;

@@ -1,6 +1,6 @@
 // The composer for one conversation (§2.6). ComposerArea (index) mounts it keyed by the active conversation, so
 // local state (text, attachments, modes) resets on switch and drafts are restored from P01.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { AgentMode, Conversation } from "../core/types";
 import { EngineError, engine, hasEngine } from "../core/engine";
 import { folderName, shortModelName } from "../core/format";
@@ -9,7 +9,7 @@ import { pathsExist } from "../core/rust";
 import { hasTemplateVars, parseTemplate } from "../core/templates";
 import { providers, curatedModels, catalogStore, keyStore } from "../providers";
 import { useCatalog, useModel, useProviderHasKey } from "../providers/hooks";
-import { getPath, loadDraft, saveDraft } from "../state/actions";
+import { getPath, loadDraft, saveDraft, setDecisionRubric } from "../state/actions";
 import { markPromptUsed } from "../state/library";
 import { shallowEqual, useStore } from "../state/createStore";
 import { useApprovals, useConversation, useIsEmpty, useRun, useSettings, useUi } from "../state/hooks";
@@ -24,8 +24,21 @@ import { fuzzyScore } from "../ui/fuzzy";
 import { useCommands, runCommand } from "../ui/registry/commands";
 import { toast } from "../ui/registry/toast";
 import { composerBus, consumeComposerRequest, type ComposerRequest } from "./bus";
-import { agentModeOf, setComputer, setConnectors, setConversationModel, setImageMode, setImageOption, setWeb, toggleConnectorFor } from "./actions";
-import { filesToPending, pickFolderContext, revokePending } from "./attach";
+import {
+  agentModeOf,
+  setAudioReplyMode,
+  setAudioVoice,
+  setComputer,
+  setConnectors,
+  setConversationModel,
+  setImageMode,
+  setImageOption,
+  setSpeechParam,
+  setVideoParam,
+  setWeb,
+  toggleConnectorFor,
+} from "./actions";
+import { audioBlobToPending, filesToPending, pickFolderContext, revokePending } from "./attach";
 import { harnessActive } from "./logic/permission";
 import {
   COMPARE_MAX_MODELS,
@@ -46,13 +59,26 @@ import { buildSlashItems, filterSlashItems, slashNameOf, type SlashItem } from "
 import { applyMention, applySlash, detectTrigger, insertAt, type Trigger } from "./logic/trigger";
 import { fillReducer, finishFill, startFill, type FillAction, type FillState } from "./logic/promptFill";
 import { isImageMode, readImageOption, K_ASPECT, K_SIZE } from "./logic/imageMode";
+import {
+  cloneDecisionPreset,
+  isAudioReplyMode,
+  modalityPlaceholder,
+  primaryModalityOf,
+  readAudioVoice,
+  readSpeechParams,
+  readVideoParams,
+  supportsAudioReply,
+} from "./logic/modality";
 import { ModelChip } from "./models/ModelChip";
 import { PermissionChip } from "./PermissionChip";
 import { PlusMenu } from "./PlusMenu";
 import { ThinkChip } from "./ThinkChip";
 import { TokensRow, type PendingAttachment } from "./TokensRow";
 import { DevMenu, DropOverlay, FolderMissingCard, NoKeyCard, PromptFillBar, SuggestList, type SuggestItem } from "./parts";
-import { VoiceButton } from "./voice";
+import { VoiceControls, VoiceTalkBar, useVoiceTalk } from "./voice";
+
+const DecisionRubric = lazy(() => import("./DecisionRubric"));
+const RerankDocs = lazy(() => import("./RerankDocs"));
 
 type ComposerMode =
   | { kind: "normal" }
@@ -123,6 +149,8 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
   const [modelSignal, setModelSignal] = useState(0);
   const [connectorsSignal, setConnectorsSignal] = useState(0);
   const [compare, setCompare] = useState<CompareState>(COMPARE_OFF);
+  const [rubricOpen, setRubricOpen] = useState(false);
+  const [rerankOpen, setRerankOpen] = useState(false);
 
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -270,8 +298,13 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
   const unsupported = useCallback(
     (a: PendingAttachment) => {
       if (!model || model.caps.source === "default") return false;
-      if (a.att.kind === "image") return !model.caps.input.includes("image");
-      if (a.att.kind === "audio") return !model.caps.input.includes("audio");
+      if (a.att.kind === "image") return !model.caps.input.includes("image") && !model.caps.output.includes("decisions");
+      if (a.att.kind === "audio") {
+        return !model.caps.input.includes("audio") && !model.caps.output.includes("transcription") && !model.caps.output.includes("decisions");
+      }
+      if (a.att.kind === "video") {
+        return !model.caps.input.includes("video") && !model.caps.output.includes("video") && !model.caps.output.includes("decisions");
+      }
       return false;
     },
     [model],
@@ -581,6 +614,48 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
       .catch((e) => handleError(e));
   });
 
+  const sendVoiceText = useEvent(async (voiceText: string) => {
+    const clean = voiceText.trim();
+    if (!clean) return;
+    if (!hasEngine()) {
+      toast.show({ text: "RouterChat is still starting. Try again in a moment.", tone: "warn" });
+      return;
+    }
+    try {
+      await submitNormalMessage(engine(), convId, { text: clean, attachments: [] }, compareRef.current, running ? "queue" : "reject");
+    } catch (e) {
+      handleError(e);
+    }
+  });
+
+  const attachRecordedAudio = useEvent(async (blob: Blob, sendNow: boolean) => {
+    try {
+      const pending = await audioBlobToPending(blob);
+      if (sendNow && hasEngine() && !blocked) {
+        const promptText = textRef.current.trim();
+        if (promptText) clearComposer();
+        await submitNormalMessage(engine(), convId, { text: promptText, attachments: [pending.att] }, compareRef.current, running ? "queue" : "reject");
+        return;
+      }
+      dirtyRef.current = true;
+      setAtts((prev) => [...prev, pending]);
+      toast.show({ text: "Audio recorded — press Send to transcribe", tone: "ok", durationMs: 2200 });
+      focus();
+    } catch (e) {
+      handleError(e);
+    }
+  });
+
+  const voiceTalk = useVoiceTalk({
+    convId,
+    model,
+    running,
+    currentLeafId: conv.currentLeafId,
+    onText: insertSnippet,
+    onSendVoice: sendVoiceText,
+    onAttachAudio: attachRecordedAudio,
+  });
+
   /* ───────────── keyboard */
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -676,6 +751,52 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
     [imageOn, conv.params],
   );
 
+  const isNativeDecisions = !!model?.caps.output.includes("decisions");
+  const isRerank = !!model?.caps.output.includes("rerank");
+  const isOpenRouter = providerId === "openrouter";
+  const hasRubric = !!conv.decisionRubric && Object.keys(conv.decisionRubric.questions).length > 0;
+  const decisionsActive = isNativeDecisions || (isOpenRouter && hasRubric);
+  const primaryModality = useMemo(() => primaryModalityOf(model, decisionsActive), [model, decisionsActive]);
+
+  useEffect(() => {
+    if (isNativeDecisions) {
+      setRubricOpen(true);
+      if (!conv.decisionRubric || !Object.keys(conv.decisionRubric.questions).length) {
+        setDecisionRubric(convId, cloneDecisionPreset("audio-mix"));
+      }
+    } else if (!hasRubric) {
+      setRubricOpen(false);
+    }
+  }, [isNativeDecisions, convId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setRerankOpen(isRerank);
+  }, [isRerank, conv.model]);
+
+  const speechMode = useMemo(
+    () => (primaryModality === "speech" ? readSpeechParams(conv.params) : null),
+    [primaryModality, conv.params],
+  );
+  const videoMode = useMemo(
+    () => (primaryModality === "video" ? readVideoParams(conv.params) : null),
+    [primaryModality, conv.params],
+  );
+  const audioReply = useMemo(
+    () => (supportsAudioReply(model) ? { enabled: isAudioReplyMode(conv.params), voice: readAudioVoice(conv.params) } : null),
+    [model, conv.params],
+  );
+  const decisionChip = useMemo(() => {
+    if (!decisionsActive) return null;
+    const count = conv.decisionRubric ? Object.keys(conv.decisionRubric.questions).length : 0;
+    const name = conv.decisionRubric?.name || "Rubric";
+    return { label: count ? `${name} (${count})` : name, open: rubricOpen, removable: !isNativeDecisions };
+  }, [decisionsActive, conv.decisionRubric, rubricOpen, isNativeDecisions]);
+  const rerankDocs = conv.rerankDocs ?? [];
+  const rerankChip = useMemo(
+    () => (isRerank ? { count: rerankDocs.filter((d) => d.trim()).length, open: rerankOpen } : null),
+    [isRerank, rerankDocs, rerankOpen],
+  );
+
   const onToolOff = useCallback(
     (which: "web" | "computer" | "connectors" | { connector: string } | "image") => {
       if (which === "web") setWeb(convId, false);
@@ -687,6 +808,27 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
     [convId],
   );
   const onImageOption = useCallback((which: "aspect" | "size", v: string | null) => setImageOption(convId, which, v), [convId]);
+  const onSpeechOption = useCallback((which: "voice" | "format" | "speed", v: string | number | null) => setSpeechParam(convId, which, v), [convId]);
+  const onVideoOption = useCallback((which: "duration" | "resolution" | "aspectRatio", v: string | null) => setVideoParam(convId, which, v), [convId]);
+  const onToggleAudioReply = useCallback(() => setAudioReplyMode(convId, !isAudioReplyMode(conv.params)), [convId, conv.params]);
+  const onAudioVoice = useCallback((v: string) => setAudioVoice(convId, v), [convId]);
+  const onToggleDecisionPanel = useCallback(() => setRubricOpen((o) => !o), []);
+  const onDisableDecision = useCallback(() => {
+    setDecisionRubric(convId, undefined);
+    setRubricOpen(false);
+  }, [convId]);
+  const onToggleDecisionFromMenu = useCallback(() => {
+    if (decisionsActive && !isNativeDecisions) {
+      setDecisionRubric(convId, undefined);
+      setRubricOpen(false);
+    } else {
+      if (!conv.decisionRubric || !Object.keys(conv.decisionRubric.questions).length) {
+        setDecisionRubric(convId, cloneDecisionPreset("audio-mix"));
+      }
+      setRubricOpen(true);
+    }
+  }, [convId, decisionsActive, isNativeDecisions, conv.decisionRubric]);
+  const onToggleRerankPanel = useCallback(() => setRerankOpen((o) => !o), []);
   const onAttach = useCallback(() => fileRef.current?.click(), []);
 
   const compareAllowed = canCompare(conv.mode, harness);
@@ -725,7 +867,7 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
             ? `Compare ${compare.models.length} models…`
             : conv.mode === "workspace"
               ? `Ask the agent to do something in ${conv.workspace ? folderName(conv.workspace) : "this folder"}…`
-              : `Message ${shortModelName(conv.model, model?.name)}…`;
+              : modalityPlaceholder(primaryModality, shortModelName(conv.model, model?.name));
 
   const listId = `cp-suggest-${convId}`;
   const centered = emptyConv && !running;
@@ -743,6 +885,7 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
           onSwitchModel={!lockComposer ? () => setModelSignal((n) => n + 1) : undefined}
         />
       )}
+      {!lockComposer && <VoiceTalkBar voiceTalk={voiceTalk} />}
       {!lockComposer && (
         <div
           className={`cp-box${focused ? " is-focused" : ""}${mode.kind !== "normal" ? ` is-${mode.kind}` : ""}${compare.active ? " is-compare" : ""}`}
@@ -819,6 +962,25 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
               <IconButton icon="x" size="xs" label="Exit compare mode" onClick={onExitCompare} />
             </div>
           )}
+          {decisionsActive && rubricOpen && (
+            <Suspense fallback={null}>
+              <DecisionRubric
+                convId={convId}
+                rubric={conv.decisionRubric}
+                isNativeDecisions={isNativeDecisions}
+                onCollapse={() => setRubricOpen(false)}
+              />
+            </Suspense>
+          )}
+          {isRerank && rerankOpen && (
+            <Suspense fallback={null}>
+              <RerankDocs
+                convId={convId}
+                docs={rerankDocs}
+                onCollapse={() => setRerankOpen(false)}
+              />
+            </Suspense>
+          )}
           <TokensRow
             attachments={shownAtts}
             onRemoveAttachment={removeAttachment}
@@ -827,8 +989,20 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
             states={states}
             planning={agentMode === "plan" && harness}
             imageMode={imageMode}
+            speechMode={speechMode}
+            videoMode={videoMode}
+            audioReply={audioReply}
+            decisionChip={decisionChip}
+            rerankChip={rerankChip}
             onToolOff={onToolOff}
             onImageOption={onImageOption}
+            onSpeechOption={onSpeechOption}
+            onVideoOption={onVideoOption}
+            onToggleAudioReply={onToggleAudioReply}
+            onAudioVoice={onAudioVoice}
+            onToggleDecision={onToggleDecisionPanel}
+            onDisableDecision={onDisableDecision}
+            onToggleRerank={onToggleRerankPanel}
           />
           {suggest && (
             <SuggestList
@@ -893,13 +1067,16 @@ function ComposerInner({ conv }: { conv: Conversation }): JSX.Element {
               compareActive={compare.active}
               canCompare={compareAllowed}
               onToggleCompare={onToggleCompare}
+              canToggleDecision={isOpenRouter && !isNativeDecisions}
+              decisionActive={decisionsActive}
+              onToggleDecision={onToggleDecisionFromMenu}
             />
             {harness && <PermissionChip convId={convId} mode={agentMode} />}
             <ModelChip convId={convId} purpose="conversation" hasImages={hasImages} openSignal={modelSignal} />
             {ready && model?.caps.reasoning && <ThinkChip convId={convId} caps={model.caps.reasoning} params={conv.params} />}
             <span className="cp-grow" />
             {developerMode && <DevMenu convId={convId} disabled={running} onRole={(role) => setMode({ kind: "role", role })} onReplyTool={replyTool} onGenerate={generate} />}
-            <VoiceButton onText={insertSnippet} />
+            <VoiceControls voiceTalk={voiceTalk} />
             {running ? (
               <>
                 {approvalPending && <span className="cp-waiting">Waiting for approval…</span>}

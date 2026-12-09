@@ -23,8 +23,9 @@ h1.title{font-size:1.6em;margin:0 0 4px}.meta{color:var(--muted);font-size:.85em
 pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;font:13px/1.45 Consolas,"Cascadia Code",monospace}
 code{font-family:Consolas,"Cascadia Code",monospace;font-size:.92em}:not(pre)>code{background:var(--code);padding:1px 4px;border-radius:4px}
 table{border-collapse:collapse;margin:8px 0}th,td{border:1px solid var(--line);padding:4px 8px}
-img{max-width:100%;border-radius:8px}a{color:var(--accent)}blockquote{margin:0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+img{max-width:100%;border-radius:8px}audio,video{max-width:100%;border-radius:8px;margin:6px 0}a{color:var(--accent)}blockquote{margin:0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
 .att{display:inline-block;font-size:.8em;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0}
+.modality{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.9em}
 `;
 
 function md(text: string): string {
@@ -56,6 +57,35 @@ function renderMessage(m: ChatMessage): string {
   const body = [m.content ? md(m.content) : ""];
   for (const t of m.toolCalls ?? []) body.push(`<pre>${esc(`// tool call: ${t.function.name}\n${t.function.arguments}`)}</pre>`);
   for (const img of m.images ?? []) if (img.startsWith("data:image/")) body.push(`<img src="${esc(img)}" alt="">`);
+  for (const a of m.audio ?? []) {
+    const src = /^(data:audio\/|https?:\/\/)/i.test(a.ref) ? `<audio controls src="${esc(a.ref)}"></audio>` : `<div class="att">Audio (${esc(a.mime)})</div>`;
+    const tr = a.transcript ? `<div class="meta">${esc(a.transcript)}</div>` : "";
+    body.push(`<div class="modality">${src}${tr}</div>`);
+  }
+  for (const v of m.videos ?? []) {
+    const poster = v.posterRef && /^(data:image\/|https?:\/\/)/i.test(v.posterRef) ? ` poster="${esc(v.posterRef)}"` : "";
+    const src = /^(data:video\/|https?:\/\/)/i.test(v.ref) ? `<video controls${poster} src="${esc(v.ref)}"></video>` : `<div class="att">Video (${esc(v.mime)})</div>`;
+    body.push(`<div class="modality">${src}</div>`);
+  }
+  if (m.decision) {
+    const rows = Object.entries(m.decision.answers)
+      .map(([k, ans]) => {
+        const val = ans.type === "score" ? String(ans.score) : ans.type === "noul" ? String(ans.noul) : ans.choice;
+        const conf = ans.confidence !== undefined ? `${Math.round(ans.confidence * 100)}%` : "";
+        return `<tr><td>${esc(k)}</td><td>${esc(val)}</td><td>${esc(conf)}</td></tr>`;
+      })
+      .join("");
+    body.push(`<div class="modality"><strong>Decision evaluation</strong><table><thead><tr><th>Question</th><th>Answer</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+  if (m.embedding) {
+    body.push(`<div class="modality"><strong>Embeddings</strong> · ${m.embedding.items.length} vector${m.embedding.items.length === 1 ? "" : "s"} (${m.embedding.dimensions}d)</div>`);
+  }
+  if (m.rerank) {
+    const rows = m.rerank.results
+      .map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.relevanceScore.toFixed(3))}</td><td>${esc(r.document)}</td></tr>`)
+      .join("");
+    body.push(`<div class="modality"><strong>Reranked results</strong><table><thead><tr><th>#</th><th>Score</th><th>Document</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
   if (m.error) body.push(`<div class="error">${esc(m.error)}</div>`);
   parts.push(`<div class="body">${body.join("")}</div>`);
   return `<div class="msg ${m.role}">${parts.join("")}</div>`;

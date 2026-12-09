@@ -1,6 +1,6 @@
 // v0.3 → v1 migration (§3.3 items 0–10, performance.md §2.7) and the shared row normalisation used by imports.
 import { createStore as kvCreateStore, del as kvDel, get as kvGet } from "idb-keyval";
-import type { AgentMode, Assistant, Attachment, BlobRef, ChatMessage, Conversation, ToolMeta } from "../core/types";
+import type { AgentMode, Assistant, Attachment, BlobRef, ChatMessage, Conversation, GeneratedAudio, GeneratedVideo, ToolMeta } from "../core/types";
 import { uid as defaultUid } from "../core/format";
 import { decodeDataUrl, prepareBlob, snapshotToolMeta, type BlobRecord } from "./blobs";
 import { openDB, txDone } from "./db";
@@ -105,6 +105,45 @@ async function ingestMessageBinaries(m: ChatMessage, ctx: Pick<ConvertCtx, "inge
     }
     m[field] = out;
   }
+  if (Array.isArray(m.audio)) {
+    const out: GeneratedAudio[] = [];
+    for (const item of m.audio) {
+      if (!isObj(item)) continue;
+      const a = { ...item } as unknown as GeneratedAudio;
+      if (typeof a.ref === "string" && a.ref.startsWith("data:")) {
+        try {
+          a.ref = (await ctx.ingest(a.ref, { thumb: false })).ref;
+        } catch {
+          partial = true;
+        }
+      }
+      out.push(a);
+    }
+    m.audio = out;
+  }
+  if (Array.isArray(m.videos)) {
+    const out: GeneratedVideo[] = [];
+    for (const item of m.videos) {
+      if (!isObj(item)) continue;
+      const v = { ...item } as unknown as GeneratedVideo;
+      if (typeof v.ref === "string" && v.ref.startsWith("data:")) {
+        try {
+          v.ref = (await ctx.ingest(v.ref, { thumb: false })).ref;
+        } catch {
+          partial = true;
+        }
+      }
+      if (typeof v.posterRef === "string" && v.posterRef.startsWith("data:")) {
+        try {
+          v.posterRef = (await ctx.ingest(v.posterRef, {})).ref;
+        } catch {
+          partial = true;
+        }
+      }
+      out.push(v);
+    }
+    m.videos = out;
+  }
   if (m.toolMeta && isObj(m.toolMeta) && ("previous" in m.toolMeta || "after" in m.toolMeta)) {
     try {
       m.toolMeta = await snapshotToolMeta(m.toolMeta as ToolMeta, ctx.ingestText);
@@ -120,6 +159,11 @@ const COPY_FIELDS = [
   "reasoningDetails",
   "attachments",
   "images",
+  "audio",
+  "videos",
+  "decision",
+  "embedding",
+  "rerank",
   "toolCalls",
   "toolCallId",
   "annotations",
@@ -147,6 +191,11 @@ function copyFields(src: Record<string, unknown>, dst: ChatMessage): void {
   for (const k of COPY_FIELDS) if (src[k] !== undefined && src[k] !== null) d[k] = src[k];
   if (dst.toolStatus && !TOOL_STATUSES.has(dst.toolStatus)) delete dst.toolStatus;
   if (dst.attachments && !Array.isArray(dst.attachments)) delete dst.attachments;
+  if (dst.audio && !Array.isArray(dst.audio)) delete dst.audio;
+  if (dst.videos && !Array.isArray(dst.videos)) delete dst.videos;
+  if (dst.decision && !isObj(dst.decision)) delete dst.decision;
+  if (dst.embedding && !isObj(dst.embedding)) delete dst.embedding;
+  if (dst.rerank && !isObj(dst.rerank)) delete dst.rerank;
   if (dst.toolCalls && !Array.isArray(dst.toolCalls)) delete dst.toolCalls;
 }
 

@@ -4,7 +4,7 @@ import { listOpenAICompat, withInputs, type ProviderDefImpl } from "./_shared";
 
 const GOOGLE_PARAMS: CanonicalParam[] = [
   "temperature", "topP", "topK", "frequencyPenalty", "presencePenalty", "seed", "maxTokens", "stop", "logprobs", "topLogprobs",
-  "modalities", "imageConfig", "reasoning", "responseFormat", "tools", "toolChoice", "webSearch", "promptCache",
+  "modalities", "imageConfig", "audio", "reasoning", "responseFormat", "tools", "toolChoice", "webSearch", "promptCache",
 ];
 
 export function refineGemini(m: ModelInfo): ModelInfo {
@@ -19,6 +19,7 @@ export function refineGemini(m: ModelInfo): ModelInfo {
   }
   if (id.includes("gemini")) out = { ...out, caps: { ...out.caps, webSearch: out.caps.webSearch ?? "native", structured: out.caps.structured ?? "json_schema" } };
   if (/image/.test(id)) out = { ...out, caps: { ...out.caps, output: [...new Set([...out.caps.output, "image" as const])] } };
+  if (/audio|tts/.test(id)) out = { ...out, caps: { ...out.caps, output: [...new Set([...out.caps.output, "audio" as const])] } };
   return out;
 }
 

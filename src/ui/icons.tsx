@@ -13,7 +13,8 @@ export type IconName =
   | "bot" | "book" | "sparkles" | "archive" | "tag" | "history" | "diff" | "git-branch" | "git-commit" | "eye" | "eye-off"
   | "lock" | "unlock" | "warning" | "error" | "bell" | "keyboard" | "database" | "chart" | "rewind" | "split" | "fullscreen"
   | "message" | "messages" | "workspace" | "command" | "at" | "hash" | "slash" | "mic" | "volume" | "artifact" | "plan"
-  | "zap" | "cpu" | "cloud" | "home" | "filter" | "sort" | "grip" | "dot";
+  | "zap" | "cpu" | "cloud" | "home" | "filter" | "sort" | "grip" | "dot"
+  | "video" | "headphones" | "waveform";
 
 const STAR = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z";
 
@@ -323,6 +324,20 @@ const P: Record<IconName, ReactNode> = {
     </>
   ),
   dot: <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />,
+  video: (
+    <>
+      <rect x="3" y="6" width="13" height="12" rx="2" />
+      <path d="M16 10l5-3v10l-5-3z" />
+    </>
+  ),
+  headphones: (
+    <>
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <rect x="3" y="14" width="4" height="6" rx="1.5" />
+      <rect x="17" y="14" width="4" height="6" rx="1.5" />
+    </>
+  ),
+  waveform: <path d="M4 12v0M8 8v8M12 5v14M16 8v8M20 12v0" />,
 };
 
 export const ICON_NAMES = Object.keys(P) as IconName[];

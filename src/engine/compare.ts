@@ -1,6 +1,7 @@
 // Multi-model Compare / Arena mode: fans out 2–4 distinct models in parallel under one parentId with shared compareGroup.
 import type {
-  Annotation, Attachment, ChatMessage, MessageStats, ModelRef, ReasoningDetail, TokenLogprob, ToolCall,
+  Annotation, Attachment, ChatMessage, DecisionResult, EmbeddingResult, GeneratedAudio, GeneratedVideo,
+  MessageStats, ModelRef, ReasoningDetail, RerankResult, TokenLogprob, ToolCall,
 } from "../core/types";
 import { EngineError, type SendInput, type TurnEndStatus } from "../core/engine";
 import { uid } from "../core/format";
@@ -10,7 +11,7 @@ import {
 import { runStore, uiStore } from "../state/stores";
 import { streamStore } from "../state/stream";
 import { buildRequest } from "./request";
-import { ingestImage, providerErrorOf } from "./turn";
+import { ingestAudio, ingestImage, ingestVideo, providerErrorOf } from "./turn";
 import { maybeTitle } from "./titles";
 import { mentionAttachments } from "./mentions";
 import { recordUsage, touchRecentModel } from "./usage";
@@ -77,6 +78,11 @@ async function runCompareSlot(
     reasoning: "",
     reasoningDetails: [] as ReasoningDetail[],
     images: [] as string[],
+    audio: [] as GeneratedAudio[],
+    videos: [] as GeneratedVideo[],
+    decision: undefined as DecisionResult | undefined,
+    embedding: undefined as EmbeddingResult | undefined,
+    rerank: undefined as RerankResult | undefined,
     toolCalls: [] as ToolCall[],
     annotations: [] as Annotation[],
     logprobs: [] as TokenLogprob[],
@@ -90,6 +96,11 @@ async function runCompareSlot(
     reasoning: acc.reasoning || undefined,
     reasoningDetails: acc.reasoningDetails.length ? acc.reasoningDetails : undefined,
     images: acc.images.length ? acc.images : undefined,
+    audio: acc.audio.length ? acc.audio : undefined,
+    videos: acc.videos.length ? acc.videos : undefined,
+    decision: acc.decision,
+    embedding: acc.embedding,
+    rerank: acc.rerank,
     toolCalls: acc.toolCalls.length ? acc.toolCalls : undefined,
     annotations: acc.annotations.length ? acc.annotations : undefined,
     logprobs: acc.logprobs.length ? acc.logprobs : undefined,
@@ -134,10 +145,25 @@ async function runCompareSlot(
         if (d.reasoning) acc.reasoning += d.reasoning;
         if (d.reasoningDetails?.length) acc.reasoningDetails.push(...d.reasoningDetails);
         if (d.images?.length) acc.images.push(...d.images);
+        if (d.audio?.length) acc.audio.push(...d.audio);
+        if (d.videos?.length) acc.videos.push(...d.videos);
+        if (d.decision !== undefined) acc.decision = d.decision;
+        if (d.embedding !== undefined) acc.embedding = d.embedding;
+        if (d.rerank !== undefined) acc.rerank = d.rerank;
         if (d.toolCalls) acc.toolCalls = d.toolCalls;
         if (d.annotations?.length) acc.annotations.push(...d.annotations);
         if (d.logprobs?.length) acc.logprobs.push(...d.logprobs);
-        if (d.content || d.reasoning || d.toolCalls?.length || d.images?.length) {
+        if (
+          d.content ||
+          d.reasoning ||
+          d.toolCalls?.length ||
+          d.images?.length ||
+          d.audio?.length ||
+          d.videos?.length ||
+          d.decision ||
+          d.embedding ||
+          d.rerank
+        ) {
           gotDelta = true;
           if (ttft === undefined) ttft = rt.now() - t0;
         }
@@ -152,13 +178,28 @@ async function runCompareSlot(
 
     const images: string[] = [];
     for (const img of acc.images) images.push(await ingestImage(rt, img, incognito));
-    const empty = !acc.content && !acc.toolCalls.length && !acc.images.length && !acc.reasoning;
+    const audio: GeneratedAudio[] = [];
+    for (const a of acc.audio) audio.push(await ingestAudio(rt, a, incognito));
+    const videos: GeneratedVideo[] = [];
+    for (const v of acc.videos) videos.push(await ingestVideo(rt, v, incognito));
+    const empty =
+      !acc.content &&
+      !acc.toolCalls.length &&
+      !acc.images.length &&
+      !acc.audio.length &&
+      !acc.videos.length &&
+      !acc.decision &&
+      !acc.embedding &&
+      !acc.rerank &&
+      !acc.reasoning;
     const finalStats: MessageStats = { ...stats, ref: stats.ref ?? ref, durationMs: rt.now() - t0 };
     if (ttft !== undefined) finalStats.ttftMs = ttft;
     const error = empty ? `Empty response${stats.finishReason ? ` (finish_reason: ${stats.finishReason})` : ""}` : undefined;
     const msg = finishStream({
       ...snapshot(),
       images: images.length ? images : undefined,
+      audio: audio.length ? audio : undefined,
+      videos: videos.length ? videos : undefined,
       pending: undefined,
       stats: finalStats,
       error,
@@ -177,7 +218,16 @@ async function runCompareSlot(
       finishReason: aborted ? "stopped" : stats.finishReason,
     };
     if (ttft !== undefined) finalStats.ttftMs = ttft;
-    const error = aborted ? (acc.content ? undefined : "Stopped") : (pe?.message ?? errText(e));
+    const hasOutput = !!(
+      acc.content ||
+      acc.images.length ||
+      acc.audio.length ||
+      acc.videos.length ||
+      acc.decision ||
+      acc.embedding ||
+      acc.rerank
+    );
+    const error = aborted ? (hasOutput ? undefined : "Stopped") : (pe?.message ?? errText(e));
     const errorCode = aborted ? undefined : gotDelta ? "stream_dropped" : (pe?.code ?? "unknown");
     const msg = finishStream({ ...snapshot(), pending: undefined, stats: finalStats, error, errorCode });
     if (!aborted && !incognito) {

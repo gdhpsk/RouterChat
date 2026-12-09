@@ -2,13 +2,14 @@
 // Thought parts → reasoning, thoughtSignature round-trip on function-call parts (ToolCall.extra.thoughtSignature)
 // and text parts (a google-gemini-v1 reasoning detail), functionCall / functionResponse, inline images, grounding
 // (Google Search) → url citations, thinkingConfig per generation (thinkingLevel on Gemini 3+, thinkingBudget on 2.5).
-import type { Annotation, ChatMessage, MessageStats, ReasoningDetail, StreamDelta, TokenLogprob, ToolCall } from "../../core/types";
+import type { Annotation, ChatMessage, GeneratedAudio, GeneratedVideo, MessageStats, ReasoningDetail, StreamDelta, TokenLogprob, ToolCall } from "../../core/types";
 import { deepMerge, isPlainObject } from "../../params/state";
 import { errorFromHttp, errorFromObject } from "../errors";
 import { clampEffort, messageProviderId } from "../reasoning";
 import { sanitizeSchema } from "../toolschema";
 import { ProviderError, type ChatRequest, type DialectAdapter, type ParserOut, type ProviderContext, type StreamParser, type WireRequest } from "../types";
 import { asArray, asNumber, asRecord, asString, dataUrlBase64, dataUrlMime, joinUrl, redactForDebug } from "../util";
+import { base64ToBytes, bytesToBase64, pcm16ToWavBytes } from "./_media";
 
 type Json = Record<string, unknown>;
 
@@ -84,10 +85,11 @@ function userParts(m: ChatMessage): Json[] {
       text += textFile(a.name, a.text ?? "");
       continue;
     }
-    const part = a.dataUrl ? inline(a.dataUrl, a.mime) : null;
+    const mimeHint = a.mime || (a.kind === "video" ? "video/mp4" : a.kind === "audio" ? "audio/wav" : "application/octet-stream");
+    const part = a.dataUrl ? inline(a.dataUrl, mimeHint) : null;
     if (part) media.push(part);
     else if (a.kind === "pdf" && a.text) text += textFile(a.name, a.text);
-    else notes.push(`[${a.kind === "image" ? "Image" : a.kind === "pdf" ? "PDF" : "Audio"} "${a.name}" could not be loaded]`);
+    else notes.push(`[${a.kind === "image" ? "Image" : a.kind === "pdf" ? "PDF" : a.kind === "video" ? "Video" : "Audio"} "${a.name}" could not be loaded]`);
   }
   if (notes.length) text += `${text ? "\n\n" : ""}${notes.join("\n")}`;
   const parts = [...media];
@@ -430,6 +432,8 @@ export class GeminiParser implements StreamParser {
       let content = "";
       let reasoning = "";
       const images: string[] = [];
+      const audio: GeneratedAudio[] = [];
+      const videos: GeneratedVideo[] = [];
       let toolsChanged = false;
       for (const raw of asArray(asRecord(cand.content)?.parts)) {
         const part = asRecord(raw);
@@ -462,7 +466,22 @@ export class GeminiParser implements StreamParser {
         if (inlineData && part.thought !== true) {
           const mime = asString(inlineData.mimeType) ?? "image/png";
           const data = asString(inlineData.data);
-          if (data && mime.startsWith("image/")) images.push(`data:${mime};base64,${data}`);
+          if (data) {
+            const lower = mime.toLowerCase();
+            if (lower.startsWith("image/")) images.push(`data:${mime};base64,${data}`);
+            else if (lower.startsWith("audio/")) {
+              if (lower.includes("audio/l16") || lower.includes("pcm")) {
+                const rateMatch = /rate=(\d+)/i.exec(mime);
+                const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+                const wav = pcm16ToWavBytes(base64ToBytes(data), rate, 1);
+                audio.push({ ref: `data:audio/wav;base64,${bytesToBase64(wav)}`, mime: "audio/wav" });
+              } else {
+                audio.push({ ref: `data:${mime};base64,${data}`, mime });
+              }
+            } else if (lower.startsWith("video/")) {
+              videos.push({ ref: `data:${mime};base64,${data}`, mime });
+            }
+          }
         }
         const code = asRecord(part.executableCode);
         if (code) content += `\n\`\`\`${(asString(code.language) ?? "").toLowerCase()}\n${asString(code.code) ?? ""}\n\`\`\`\n`;
@@ -472,6 +491,8 @@ export class GeminiParser implements StreamParser {
       if (content) delta.content = content;
       if (reasoning) delta.reasoning = reasoning;
       if (images.length) delta.images = images;
+      if (audio.length) delta.audio = audio;
+      if (videos.length) delta.videos = videos;
       if (toolsChanged) delta.toolCalls = this.calls.map((c) => ({ ...c, function: { ...c.function }, ...(c.extra ? { extra: { ...c.extra } } : {}) }));
       const lp = logprobsOf(asRecord(cand.logprobsResult));
       if (lp) delta.logprobs = lp;

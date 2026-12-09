@@ -85,7 +85,7 @@ export interface RToolCall {
 }
 
 export interface RAttachment {
-  kind: "image" | "pdf" | "audio" | "text";
+  kind: "image" | "pdf" | "audio" | "video" | "text";
   name: string;
   size: number;
   /** "/api/blob/{conv}/{msg}/att/{i}" */

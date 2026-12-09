@@ -1,7 +1,7 @@
 // Assistant message (§2.4): full width, no header; footer model · tokens · $cost · tok/s with Copy ·
 // Regenerate · ⋯; version pager; pending state "Waiting for {provider}… Ns" + provider status; streaming via
 // useLiveMessage with block-memoized Markdown; reasoning disclosure; errors as ErrorRow.
-import { memo, useState } from "react";
+import { lazy, memo, Suspense, useState } from "react";
 import type { ChatMessage, ToolCall } from "../../core/types";
 import { fmtCost } from "../../core/format";
 import { parseMcpToolName, toolTitle } from "../../core/toolinfo";
@@ -27,8 +27,16 @@ import {
 import { ErrorRow } from "./ErrorRow";
 import { useNow } from "./hooks";
 import { InlineEditor } from "./InlineEditor";
+import { AudioBlock, VideoBlock } from "./MediaBlocks";
 import { Citations, GeneratedImages, Logprobs, Reasoning, VersionPager } from "./parts";
 import { rewindItems } from "./UserMessage";
+
+export const loadDecisionCard = () => import("./DecisionCard");
+export const loadModalityCards = () => import("./ModalityCards");
+
+const DecisionCard = lazy(() => loadDecisionCard().then((m) => ({ default: m.DecisionCard })));
+const EmbeddingCard = lazy(() => loadModalityCards().then((m) => ({ default: m.EmbeddingCard })));
+const RerankCard = lazy(() => loadModalityCards().then((m) => ({ default: m.RerankCard })));
 
 /** messages whose token probabilities are shown */
 const logprobStore = createStore<Record<string, boolean>>({});
@@ -101,9 +109,22 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, isLast, co
   const content = live?.content ?? msg.content;
   const reasoning = live?.reasoning || msg.reasoning || "";
   const images = live?.images.length ? live.images : msg.images ?? [];
+  const audio = live?.audio.length ? live.audio : msg.audio ?? [];
+  const videos = live?.videos.length ? live.videos : msg.videos ?? [];
+  const decision = live?.decision ?? msg.decision;
+  const embedding = live?.embedding ?? msg.embedding;
+  const rerank = live?.rerank ?? msg.rerank;
   const annotations = live?.annotations.length ? live.annotations : msg.annotations ?? [];
   const liveCalls = pending ? live?.toolCalls ?? [] : [];
-  const hasOutput = !!content || liveCalls.length > 0 || images.length > 0;
+  const hasOutput =
+    !!content ||
+    liveCalls.length > 0 ||
+    images.length > 0 ||
+    audio.length > 0 ||
+    videos.length > 0 ||
+    !!decision ||
+    !!embedding ||
+    !!rerank;
   const thinkingNow = pending && !content && !!reasoning;
   const waiting = pending && !hasOutput && !reasoning;
   const status = live?.status;
@@ -181,6 +202,23 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, isLast, co
       )}
       <LiveToolCalls calls={liveCalls} />
       {images.length > 0 && <GeneratedImages images={images} />}
+      {audio.length > 0 && <AudioBlock audio={audio} messageText={content} />}
+      {videos.length > 0 && <VideoBlock videos={videos} />}
+      {decision && (
+        <Suspense fallback={null}>
+          <DecisionCard decision={decision} />
+        </Suspense>
+      )}
+      {embedding && (
+        <Suspense fallback={null}>
+          <EmbeddingCard embedding={embedding} />
+        </Suspense>
+      )}
+      {rerank && (
+        <Suspense fallback={null}>
+          <RerankCard rerank={rerank} />
+        </Suspense>
+      )}
       {annotations.length > 0 && <Citations annotations={annotations} />}
       {!pending && (msg.error || msg.errorCode) && <ErrorRow msg={msg} conv={conv} />}
       {showLogprobs && msg.logprobs?.length ? <Logprobs tokens={msg.logprobs} /> : null}

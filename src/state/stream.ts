@@ -1,7 +1,9 @@
 // Live buffers for streaming messages (§3.2): O(1) appends, one notification per flush.
 // Flush = requestAnimationFrame while the document is visible, a MessageChannel macrotask while hidden
 // (rAF doesn't run when minimized / in the tray). No timers on this path. No hooks here (§0.1 rule 10).
-import type { Annotation, ReasoningDetail, StreamDelta, TokenLogprob, ToolCall } from "../core/types";
+import type {
+  Annotation, DecisionResult, EmbeddingResult, GeneratedAudio, GeneratedVideo, ReasoningDetail, RerankResult, StreamDelta, TokenLogprob, ToolCall,
+} from "../core/types";
 
 export interface LiveMessage {
   convId: string;
@@ -11,6 +13,11 @@ export interface LiveMessage {
   reasoningDetails: ReasoningDetail[];
   toolCalls: ToolCall[];
   images: string[];
+  audio: GeneratedAudio[];
+  videos: GeneratedVideo[];
+  decision?: DecisionResult;
+  embedding?: EmbeddingResult;
+  rerank?: RerankResult;
   annotations: Annotation[];
   logprobs: TokenLogprob[];
   /** provider status line ("Searching the web…") */
@@ -28,6 +35,11 @@ interface Buffer {
   reasoningDetails: ReasoningDetail[];
   toolCalls: ToolCall[];
   images: string[];
+  audio: GeneratedAudio[];
+  videos: GeneratedVideo[];
+  decision?: DecisionResult;
+  embedding?: EmbeddingResult;
+  rerank?: RerankResult;
   annotations: Annotation[];
   logprobs: TokenLogprob[];
   status?: string;
@@ -170,11 +182,16 @@ function snapshot(b: Buffer): LiveMessage {
     reasoningDetails: b.dirtyArrays || !prev ? b.reasoningDetails.slice() : prev.reasoningDetails,
     toolCalls: b.toolCalls,
     images: b.dirtyArrays || !prev ? b.images.slice() : prev.images,
+    audio: b.dirtyArrays || !prev ? b.audio.slice() : prev.audio,
+    videos: b.dirtyArrays || !prev ? b.videos.slice() : prev.videos,
     annotations: b.dirtyArrays || !prev ? b.annotations.slice() : prev.annotations,
     logprobs: b.dirtyArrays || !prev ? b.logprobs.slice() : prev.logprobs,
     startedAt: b.startedAt,
     version: b.version,
   };
+  if (b.decision !== undefined) s.decision = b.decision;
+  if (b.embedding !== undefined) s.embedding = b.embedding;
+  if (b.rerank !== undefined) s.rerank = b.rerank;
   if (b.status !== undefined) s.status = b.status;
   if (b.firstTokenAt !== undefined) s.firstTokenAt = b.firstTokenAt;
   b.dirtyArrays = false;
@@ -193,6 +210,8 @@ export const streamStore = {
       reasoningDetails: [],
       toolCalls: [],
       images: [],
+      audio: [],
+      videos: [],
       annotations: [],
       logprobs: [],
       startedAt: Date.now(),
@@ -208,7 +227,18 @@ export const streamStore = {
   push(msgId: string, d: StreamDelta): void {
     const b = buffers.get(msgId);
     if (!b) return;
-    if ((d.content || d.reasoning || d.toolCalls?.length || d.images?.length) && b.firstTokenAt === undefined) b.firstTokenAt = Date.now();
+    const hasOutput = !!(
+      d.content ||
+      d.reasoning ||
+      d.toolCalls?.length ||
+      d.images?.length ||
+      d.audio?.length ||
+      d.videos?.length ||
+      d.decision ||
+      d.embedding ||
+      d.rerank
+    );
+    if (hasOutput && b.firstTokenAt === undefined) b.firstTokenAt = Date.now();
     if (d.content) b.content += d.content;
     if (d.reasoning) b.reasoning += d.reasoning;
     if (d.toolCalls) b.toolCalls = d.toolCalls;
@@ -220,6 +250,17 @@ export const streamStore = {
       for (const x of d.images) b.images.push(x);
       b.dirtyArrays = true;
     }
+    if (d.audio?.length) {
+      for (const x of d.audio) b.audio.push(x);
+      b.dirtyArrays = true;
+    }
+    if (d.videos?.length) {
+      for (const x of d.videos) b.videos.push(x);
+      b.dirtyArrays = true;
+    }
+    if (d.decision !== undefined) b.decision = d.decision;
+    if (d.embedding !== undefined) b.embedding = d.embedding;
+    if (d.rerank !== undefined) b.rerank = d.rerank;
     if (d.annotations?.length) {
       for (const x of d.annotations) b.annotations.push(x);
       b.dirtyArrays = true;
@@ -228,7 +269,7 @@ export const streamStore = {
       for (const x of d.logprobs) b.logprobs.push(x);
       b.dirtyArrays = true;
     }
-    if (b.status !== undefined && (d.content || d.reasoning || d.toolCalls?.length)) b.status = undefined;
+    if (b.status !== undefined && hasOutput) b.status = undefined;
     touch(b);
   },
   status(msgId: string, text: string): void {

@@ -65,4 +65,11 @@ export const DIALECT_LABEL: Record<Dialect, string> = {
   "openai-responses": "Responses",
   anthropic: "Messages",
   gemini: "Gemini",
+  decisions: "Decisions",
+  speech: "Speech (TTS)",
+  transcription: "Transcription (STT)",
+  embeddings: "Embeddings",
+  rerank: "Rerank",
+  video: "Video",
+  image: "Image",
 };

@@ -1,5 +1,5 @@
 import type {
-  AuthStyle, CanonicalParam, ChatMessage, Dialect, Endpoint, MessageStats, ModelInfo, ModelRef, ParamState,
+  AuthStyle, CanonicalParam, ChatMessage, DecisionQuestion, Dialect, Endpoint, MessageStats, ModelInfo, ModelRef, ParamState,
   ProviderConfig, ProviderId, ProviderInfo, ProviderKind, Settings, StreamDelta,
 } from "../core/types";
 
@@ -54,6 +54,13 @@ export interface CanonicalParams {
   maxTokens?: number; stop?: string[]; verbosity?: "low" | "medium" | "high";
   logprobs?: boolean; topLogprobs?: number;
   modalities?: string[]; imageConfig?: { aspectRatio?: string; imageSize?: string };
+  audio?: { voice?: string; format?: string };
+  speech?: { voice?: string; format?: string; speed?: number };
+  videoConfig?: { duration?: number; resolution?: string; aspectRatio?: string };
+  rerankTopN?: number;
+  embeddingDimensions?: number;
+  decisionQuestions?: Record<string, DecisionQuestion>;
+  rerankDocs?: string[];
   reasoning?: { enabled?: boolean; effort?: string; budgetTokens?: number; exclude?: boolean; display?: "summarized" | "omitted" };
   responseFormat?: { type: "json_object" } | { type: "json_schema"; name: string; schema: object; strict?: boolean };
   toolChoice?: "auto" | "none" | "required" | { name: string };
@@ -109,11 +116,22 @@ export interface StreamParser {
   end(): ParserOut[];
 }
 
+export interface DialectExecuteHooks {
+  signal: AbortSignal;
+  onDelta: (d: StreamDelta) => void;
+  onMeta: (m: Partial<MessageStats>) => void;
+  onStatus?: (s: string) => void;
+}
+
 export interface DialectAdapter {
   dialect: Dialect;
+  /** True for non-streaming REST endpoints (decisions, speech, transcription, embeddings, rerank, video, image). */
+  nonStreaming?: boolean;
   buildRequest(req: ChatRequest, ctx: ProviderContext): WireRequest;
   createParser(req: ChatRequest): StreamParser;
   parseResponse(json: unknown, req: ChatRequest): ParserOut[];
+  /** Optional custom transport execution (e.g. binary audio TTS, async video job polling, multipart STT). */
+  execute?(req: ChatRequest, ctx: ProviderContext, wire: WireRequest, hooks: DialectExecuteHooks): Promise<unknown>;
   parseError(status: number, body: string, headers: Record<string, string>): ProviderError;
 }
 

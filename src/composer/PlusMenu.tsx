@@ -29,6 +29,9 @@ export interface PlusMenuProps {
   compareActive?: boolean;
   canCompare?: boolean;
   onToggleCompare?: () => void;
+  canToggleDecision?: boolean;
+  decisionActive?: boolean;
+  onToggleDecision?: () => void;
 }
 
 function statusText(s: McpServerConfig, st: McpServerState | undefined): string {
@@ -100,6 +103,19 @@ export const PlusMenu = memo(function PlusMenu(p: PlusMenuProps): JSX.Element {
     { id: "assistant", label: `Assistant: ${assistantName ?? "Default"}`, icon: "bot", onSelect: () => setPop("assistant") },
     ...(imageCap || imageOn
       ? [{ id: "image", type: "toggle", label: "Image mode", icon: "image", hint: "Ask the model for images", checked: imageOn, keepOpen: true, onSelect: () => setImageMode(conv.id, !imageOn) } satisfies MenuItem]
+      : []),
+    ...(p.canToggleDecision
+      ? [
+          {
+            id: "decisions",
+            type: "toggle",
+            label: "Decisions rubric",
+            icon: "list-check",
+            hint: "Evaluate inputs with a structured rubric",
+            checked: !!p.decisionActive,
+            onSelect: () => p.onToggleDecision?.(),
+          } satisfies MenuItem,
+        ]
       : []),
     ...(p.canCompare || p.compareActive
       ? [

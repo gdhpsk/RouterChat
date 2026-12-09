@@ -36,7 +36,7 @@ export const Attachments = memo(function Attachments({ items }: { items: Attachm
           <Thumb key={a.id} src={a.thumbRef ?? (a.dataUrl as string)} full={a.dataUrl ?? a.thumbRef} alt={a.name} />
         ) : (
           <span key={a.id} className="ch-file-chip" title={`${a.mime} · ${(a.size / 1024).toFixed(1)} KB${a.path ? ` · ${a.path}` : ""}`}>
-            <Icon name={a.kind === "image" ? "image" : "file"} size={14} />
+            <Icon name={a.kind === "image" ? "image" : a.kind === "audio" ? "headphones" : a.kind === "video" ? "video" : "file"} size={14} />
             <span className="ch-file-kind">{a.kind.toUpperCase()}</span>
             <span className="ch-file-name">{a.path ?? a.name}</span>
           </span>

@@ -21,7 +21,10 @@ import { useEvent } from "../../ui/hooks";
 import { effectiveKeys } from "../../ui/registry/keymap";
 import { harnessActive } from "../logic/permission";
 import { fitTags, modelFit, type FitNeeds } from "../logic/modelFit";
-import { parseScopedQuery, popoverSections, customRefFromQuery } from "./rank";
+import {
+  MODALITY_TABS, customRefFromQuery, matchesModality, modalityCounts, modelModalityBadges, parseScopedQuery, popoverSections,
+  type ModalityFacet,
+} from "./rank";
 import { setConversationModel } from "../actions";
 import "./models.css";
 
@@ -161,6 +164,7 @@ function ModelPopoverBody({ current, needs, allowNone, onPick, onBrowse }: BodyP
   const recent = useSettings((s) => s.recentModels);
   const labels = useProviderLabels();
   const [q, setQ] = useState("");
+  const [modality, setModality] = useState<ModalityFacet>("all");
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -169,21 +173,37 @@ function ModelPopoverBody({ current, needs, allowNone, onPick, onBrowse }: BodyP
   }, []);
 
   const providerIds = useMemo(() => Object.keys(statuses), [statuses]);
+  const modCounts = useMemo(() => modalityCounts(models), [models]);
+  const visibleModTabs = useMemo(
+    () => MODALITY_TABS.filter((t) => t.id === "all" || t.id === "text" || t.id === modality || modCounts[t.id] > 0),
+    [modCounts, modality],
+  );
+  const hasNonText = visibleModTabs.length > 2;
+  const scopedModels = useMemo(
+    () => (modality === "all" ? models : models.filter((m) => matchesModality(m, modality))),
+    [models, modality],
+  );
+  const scopedByRef = useMemo(() => {
+    if (modality === "all") return byRef;
+    const out: Record<ModelRef, ModelInfo> = {};
+    for (const m of scopedModels) out[m.ref] = m;
+    return out;
+  }, [modality, byRef, scopedModels]);
   const suggested = useMemo(() => (needs.tools ? curatedModels().filter((c) => c.id === "coding" || c.id === "smartest" || c.id === "fast").map((c) => c.ref) : []), [needs.tools, models]); // eslint-disable-line react-hooks/exhaustive-deps
   const sections = useMemo(
-    () => popoverSections(models, byRef, { query: q, favorites, recent, needsTools: needs.tools, suggested, providerIds }),
-    [models, byRef, q, favorites, recent, needs.tools, suggested, providerIds],
+    () => popoverSections(scopedModels, scopedByRef, { query: q, favorites, recent, needsTools: needs.tools && (modality === "all" || modality === "text"), suggested, providerIds }),
+    [scopedModels, scopedByRef, q, favorites, recent, needs.tools, modality, suggested, providerIds],
   );
   const custom = useMemo(() => customRefFromQuery(q, byRef, providerIds), [q, byRef, providerIds]);
   const entries = useMemo(() => {
     const out: Entry[] = [];
-    if (allowNone && !q) out.push({ kind: "none" });
+    if (allowNone && !q && modality === "all") out.push({ kind: "none" });
     for (const s of sections) for (const m of s.models) out.push({ kind: "model", m, section: s.id });
     if (custom) out.push({ kind: "custom", ref: custom });
     return out;
-  }, [sections, allowNone, q, custom]);
+  }, [sections, allowNone, q, modality, custom]);
 
-  useEffect(() => setActive(0), [q]);
+  useEffect(() => setActive(0), [q, modality]);
   useEffect(() => {
     listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
@@ -237,6 +257,24 @@ function ModelPopoverBody({ current, needs, allowNone, onPick, onBrowse }: BodyP
           spellCheck={false}
         />
       </div>
+      {hasNonText && (
+        <div className="mp-mod-tabs mp-mod-tabs--pop" role="tablist" aria-label="Output modalities">
+          {visibleModTabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={modality === t.id}
+              className={`mp-mod-tab${modality === t.id ? " is-active" : ""}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setModality(t.id)}
+            >
+              <span>{t.label}</span>
+              <span className="mp-mod-count">{modCounts[t.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mp-pop-list" ref={listRef} id={listId} role="listbox" aria-label="Models">
         {!ready && !models.length ? (
           <Skeleton rows={5} height={28} />
@@ -329,12 +367,18 @@ const ModelPopRow = memo(function ModelPopRow(p: {
   const m = p.m;
   const ctx = m.context_length ?? m.caps.contextLength;
   const price = m.local ? "local" : m.free ? "free" : m.price?.input !== undefined ? `${perMillion(m.price.input).replace("/M", "")}/${perMillion(m.price.output).replace("/M", "")}` : "";
+  const modBadges = modelModalityBadges(m);
   return (
     <PopRow idx={p.idx} active={p.active} onHover={p.onHover} onPick={p.onPick} selected={p.selected} listId={p.listId}>
       <ModelBadge providerId={m.providerId} size={16} />
       <span className="mp-row-name" title={`${m.name} · ${m.ref}`}>
         {p.query ? highlightMatch(shortModelName(m.ref, m.name), p.query) : shortModelName(m.ref, m.name)}
       </span>
+      {modBadges.map((b) => (
+        <span key={b.id} className="mp-mod-badge" data-mod={b.id}>
+          {b.label}
+        </span>
+      ))}
       {p.tags.map((t) => (
         <span key={t} className="mp-tag is-muted">
           {t}

@@ -97,6 +97,86 @@
   flex: none;
 }
 .mp-tag.is-muted { background: transparent; border: 1px solid var(--border); color: var(--text-3); }
+
+/* ── modality tabs & badges */
+.mp-mod-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+  padding: var(--sp-0-5) 0;
+}
+.mp-mod-tabs::-webkit-scrollbar { display: none; }
+.mp-mod-tabs--pop {
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.mp-mod-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--h-xs);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  flex: none;
+  transition: background var(--dur-instant) var(--ease-standard), color var(--dur-instant) var(--ease-standard), border-color var(--dur-instant) var(--ease-standard);
+}
+.mp-mod-tab:hover { background: var(--bg-hover); color: var(--text-1); border-color: var(--border-strong); }
+.mp-mod-tab:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.mp-mod-tab.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mp-mod-count {
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+.mp-mod-tab.is-active .mp-mod-count { color: var(--accent); opacity: 0.85; }
+
+.mp-mod-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  flex: none;
+}
+.mp-mod-badge[data-mod="video"],
+.mp-mod-badge[data-mod="image"] {
+  border-color: var(--info-border);
+  background: var(--info-bg);
+  color: var(--info);
+}
+.mp-mod-badge[data-mod="speech"],
+.mp-mod-badge[data-mod="audio"],
+.mp-mod-badge[data-mod="transcription"] {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.mp-mod-badge[data-mod="decisions"],
+.mp-mod-badge[data-mod="rerank"],
+.mp-mod-badge[data-mod="embeddings"] {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
 .mp-star {
   display: inline-flex;
   align-items: center;

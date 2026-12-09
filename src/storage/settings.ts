@@ -1,10 +1,20 @@
 // Settings v2 in localStorage (§3.3) + v1 → v2 mapping. Must NOT import db.ts or anything that does:
 // the quick-ask window imports this module.
-import type { Assistant, McpServerConfig, ParamState, ProviderConfig, Settings, WorkspaceInfo } from "../core/types";
+import type { Assistant, McpServerConfig, ParamState, ProviderConfig, Settings, VoiceSettings, WorkspaceInfo } from "../core/types";
 import { folderName } from "../core/format";
 
 export const SETTINGS_KEY_V2 = "routerchat.settings.v2";
 export const SETTINGS_KEY_V1 = "routerchat.settings.v1";
+
+export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
+  sttModel: null,
+  ttsModel: null,
+  ttsVoice: "alloy",
+  ttsSpeed: 1,
+  autoSend: false,
+  autoSpeak: false,
+  continuous: false,
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 2,
@@ -158,6 +168,17 @@ export function normalizeSettings(v: unknown): Settings {
   s.defaultParams = normalizeParamShape(s.defaultParams);
   if (!Array.isArray(s.providers) || !s.providers.length) s.providers = cloneJson(DEFAULT_SETTINGS.providers);
   s.fontScale = Math.min(1.25, Math.max(0.875, Number(s.fontScale) || 1));
+  if (isObj(v) && isObj(v.voice)) {
+    const voice = mergeDefaults(DEFAULT_VOICE_SETTINGS, v.voice);
+    voice.sttModel = typeof voice.sttModel === "string" && voice.sttModel.trim() ? voice.sttModel : null;
+    voice.ttsModel = typeof voice.ttsModel === "string" && voice.ttsModel.trim() ? voice.ttsModel : null;
+    voice.ttsVoice = typeof voice.ttsVoice === "string" && voice.ttsVoice.trim() ? voice.ttsVoice : DEFAULT_VOICE_SETTINGS.ttsVoice;
+    const speed = Number(voice.ttsSpeed);
+    voice.ttsSpeed = Number.isFinite(speed) ? Math.min(2, Math.max(0.5, speed)) : DEFAULT_VOICE_SETTINGS.ttsSpeed;
+    s.voice = voice;
+  } else {
+    delete s.voice;
+  }
   return s;
 }
 

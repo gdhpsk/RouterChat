@@ -4,6 +4,13 @@
 import { registerDialect } from "./dialects";
 
 registerDialect("openai-chat", () => import("./dialects/openai-chat").then((m) => m.openaiChatAdapter));
+registerDialect("decisions", () => import("./dialects/decisions").then((m) => m.decisionsAdapter));
+registerDialect("speech", () => import("./dialects/speech").then((m) => m.speechAdapter));
+registerDialect("transcription", () => import("./dialects/transcription").then((m) => m.transcriptionAdapter));
+registerDialect("embeddings", () => import("./dialects/embeddings").then((m) => m.embeddingsAdapter));
+registerDialect("rerank", () => import("./dialects/rerank").then((m) => m.rerankAdapter));
+registerDialect("video", () => import("./dialects/video").then((m) => m.videoAdapter));
+registerDialect("image", () => import("./dialects/image").then((m) => m.imageAdapter));
 
 export { PROVIDER_DEFS, DEF_BY_KIND } from "./defs";
 export type { ProviderDefImpl } from "./defs";

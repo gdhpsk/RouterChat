@@ -26,8 +26,8 @@ import { setConversationModel } from "../actions";
 import { toggleFavorite, providerLabel } from "./ModelChip";
 import type { ModelPickerOverlay } from "./ModelPickerHost";
 import {
-  CAP_FACETS, buildFamilyRows, contextOf, customRefFromQuery, familyOf, filterModels, parseScopedQuery, providerCounts, sortRows,
-  type CapFacet, type FamilyRow, type SortDir, type SortKey,
+  CAP_FACETS, MODALITY_TABS, buildFamilyRows, contextOf, customRefFromQuery, familyOf, filterModels, modalityCounts, modelModalityBadges, parseScopedQuery, providerCounts, sortRows,
+  type CapFacet, type FamilyRow, type ModalityFacet, type SortDir, type SortKey,
 } from "./rank";
 import "./models.css";
 
@@ -99,6 +99,7 @@ export default function ModelPicker({ overlay }: { overlay: ModelPickerOverlay }
   );
 
   const [query, setQuery] = useState("");
+  const [modality, setModality] = useState<ModalityFacet>("all");
   const [provFilter, setProvFilter] = useState<string[]>([]);
   const [caps, setCaps] = useState<CapFacet[]>([]);
   const [maxPrice, setMaxPrice] = useState("any");
@@ -117,14 +118,19 @@ export default function ModelPicker({ overlay }: { overlay: ModelPickerOverlay }
 
   const providerIds = useMemo(() => Object.keys(statuses), [statuses]);
   const counts = useMemo(() => providerCounts(models), [models]);
+  const modCounts = useMemo(() => modalityCounts(models), [models]);
+  const visibleModalityTabs = useMemo(
+    () => MODALITY_TABS.filter((t) => t.id === "all" || t.id === "text" || t.id === modality || modCounts[t.id] > 0),
+    [modCounts, modality],
+  );
   const { models: matched, scores } = useMemo(
     () =>
       filterModels(
         models,
-        { query, providers: provFilter, caps, maxPrice: maxPrice === "any" ? null : Number(maxPrice), minContext: minCtx === "any" ? null : Number(minCtx), favoritesOnly: favOnly },
+        { query, providers: provFilter, caps, modality, maxPrice: maxPrice === "any" ? null : Number(maxPrice), minContext: minCtx === "any" ? null : Number(minCtx), favoritesOnly: favOnly },
         { providerIds, favorites },
       ),
-    [models, query, provFilter, caps, maxPrice, minCtx, favOnly, providerIds, favorites],
+    [models, query, provFilter, caps, modality, maxPrice, minCtx, favOnly, providerIds, favorites],
   );
   const rows = useMemo(() => {
     const built = buildFamilyRows(matched, { familyRoutes: { ...familyRoutes, ...routeOverride }, preferDirect });
@@ -256,6 +262,26 @@ export default function ModelPicker({ overlay }: { overlay: ModelPickerOverlay }
               <Icon name="x" size={14} />
             </button>
           )}
+        </div>
+        <div className="mp-mod-tabs" role="tablist" aria-label="Output modalities">
+          {visibleModalityTabs.map((t) => {
+            const active = modality === t.id;
+            const c = modCounts[t.id];
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`mp-mod-tab${active ? " is-active" : ""}`}
+                onClick={() => setModality(t.id)}
+              >
+                <Icon name={t.icon} size={12} />
+                <span>{t.label}</span>
+                <span className="mp-mod-count">{c.toLocaleString()}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="mp-body">
           <aside className="mp-facets" aria-label="Filters">
@@ -408,6 +434,7 @@ const ResultRow = memo(function ResultRow(p: {
   const m = p.row.primary;
   const ctx = contextOf(m);
   const isCurrent = p.row.routes.some((r) => r.ref === p.current);
+  const modBadges = modelModalityBadges(m);
   return (
     <div
       role="option"
@@ -424,6 +451,11 @@ const ResultRow = memo(function ResultRow(p: {
           <span className="mp-tr-name" title={m.name}>
             {p.query ? highlightMatch(m.name, p.query) : m.name}
             {isCurrent && <Icon name="check" size={12} className="mp-tr-check" />}
+            {modBadges.map((b) => (
+              <span key={b.id} className="mp-mod-badge" data-mod={b.id}>
+                {b.label}
+              </span>
+            ))}
           </span>
           <span className="mp-vias">
             {p.row.routes.length > 1 && <span className="mp-via-label">via</span>}
@@ -462,8 +494,16 @@ function CapsBadges({ m }: { m: ModelInfo }) {
     { label: "Vision", on: m.caps.input.includes("image") },
     { label: "PDF", on: m.caps.input.includes("pdf") || m.caps.input.includes("file") },
     { label: "Audio in", on: m.caps.input.includes("audio") },
+    { label: "Video in", on: m.caps.input.includes("video") },
     { label: "Reasoning", on: m.caps.reasoning !== null },
     { label: "Image output", on: m.caps.output.includes("image") },
+    { label: "Video output", on: m.caps.output.includes("video") },
+    { label: "Speech (TTS)", on: m.caps.output.includes("speech") },
+    { label: "Transcription (STT)", on: m.caps.output.includes("transcription") },
+    { label: "Audio output", on: m.caps.output.includes("audio") },
+    { label: "Decisions", on: m.caps.output.includes("decisions") },
+    { label: "Embeddings", on: m.caps.output.includes("embeddings") },
+    { label: "Rerank", on: m.caps.output.includes("rerank") },
     { label: "Structured", on: m.caps.structured !== null },
     { label: "Web search", on: m.caps.webSearch !== null },
   ];

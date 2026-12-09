@@ -1,6 +1,7 @@
 // runTurn loop and generateOnce (port of v0.3 App.tsx 381–636) on the v1 stores, tree and provider layer.
 import type {
-  Annotation, ApprovalSource, Artifact, ArtifactType, Attachment, ChatMessage, MessageStats, ModelRef, ReasoningDetail, TokenLogprob, ToolCall, ToolMeta, ToolStatus,
+  Annotation, ApprovalSource, Artifact, ArtifactType, Attachment, ChatMessage, DecisionResult, EmbeddingResult, GeneratedAudio, GeneratedVideo,
+  MessageStats, ModelRef, ReasoningDetail, RerankResult, TokenLogprob, ToolCall, ToolMeta, ToolStatus,
 } from "../core/types";
 import type { TurnEndStatus } from "../core/engine";
 import { uid } from "../core/format";
@@ -103,6 +104,78 @@ export async function ingestImage(rt: Runtime, url: string, memoryOnly: boolean)
   return url;
 }
 
+export const MAX_REMOTE_VIDEO_BYTES = 25 * 1024 * 1024;
+
+/** data: → blob; https: → fetched through Rust net_fetch → blob. Failures keep the original ref and preserve all metadata. */
+export async function ingestAudio(rt: Runtime, item: GeneratedAudio, memoryOnly: boolean): Promise<GeneratedAudio> {
+  const url = item.ref;
+  try {
+    if (url.startsWith("data:")) {
+      const ref = await ingestDataUrl(url, { thumb: false, memoryOnly });
+      return { ...item, ref };
+    }
+    if (/^https:\/\//i.test(url)) {
+      const r = await rt.call<NetFetchResponse>("net_fetch", {
+        req: { id: 0x7e000000 + (++netIds % 0xffffff), method: "GET", url, headers: [], framing: "none", responseType: "base64", idleTimeoutMs: 60_000, connectTimeoutMs: 15_000 },
+      });
+      const b64 = r?.bodyBase64 ?? r?.body_base64;
+      if (r && r.status >= 200 && r.status < 300 && b64) {
+        const ct = ((r.headers ?? []).find(([k]) => k.toLowerCase() === "content-type")?.[1] ?? "").split(";")[0].trim().toLowerCase();
+        if (!ct || ct.startsWith("audio/") || ct === "application/ogg" || ct === "application/octet-stream") {
+          const mime = ct.startsWith("audio/") ? ct : item.mime || "audio/mpeg";
+          const ref = await ingestBytes(b64ToBytes(b64).buffer as ArrayBuffer, mime, { thumb: false, memoryOnly });
+          return { ...item, ref, mime: item.mime || mime };
+        }
+      }
+    }
+  } catch {
+    /* keep the original */
+  }
+  return { ...item };
+}
+
+/** data: → blob; https: → fetched only when within MAX_REMOTE_VIDEO_BYTES, otherwise falls back cleanly to original URL. */
+export async function ingestVideo(rt: Runtime, item: GeneratedVideo, memoryOnly: boolean): Promise<GeneratedVideo> {
+  let ref = item.ref;
+  let mime = item.mime;
+  let posterRef = item.posterRef;
+  try {
+    if (ref.startsWith("data:")) {
+      ref = await ingestDataUrl(ref, { thumb: false, memoryOnly });
+    } else if (/^https:\/\//i.test(ref)) {
+      const r = await rt.call<NetFetchResponse>("net_fetch", {
+        req: { id: 0x7e000000 + (++netIds % 0xffffff), method: "GET", url: ref, headers: [], framing: "none", responseType: "base64", idleTimeoutMs: 120_000, connectTimeoutMs: 15_000 },
+      });
+      const b64 = r?.bodyBase64 ?? r?.body_base64;
+      if (r && r.status >= 200 && r.status < 300 && b64) {
+        const clHeader = (r.headers ?? []).find(([k]) => k.toLowerCase() === "content-length")?.[1];
+        const declaredLen = clHeader ? Number(clHeader) : NaN;
+        const approxBytes = Math.floor((b64.length * 3) / 4);
+        const withinLimit = (!Number.isFinite(declaredLen) || declaredLen <= MAX_REMOTE_VIDEO_BYTES) && approxBytes <= MAX_REMOTE_VIDEO_BYTES;
+        if (withinLimit) {
+          const ct = ((r.headers ?? []).find(([k]) => k.toLowerCase() === "content-type")?.[1] ?? "").split(";")[0].trim().toLowerCase();
+          if (!ct || ct.startsWith("video/") || ct === "application/octet-stream") {
+            const resolvedMime = ct.startsWith("video/") ? ct : mime || "video/mp4";
+            const bytes = b64ToBytes(b64);
+            if (bytes.byteLength <= MAX_REMOTE_VIDEO_BYTES) {
+              ref = await ingestBytes(bytes.buffer as ArrayBuffer, resolvedMime, { thumb: false, memoryOnly });
+              mime = mime || resolvedMime;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    /* keep the original */
+  }
+  if (posterRef && (posterRef.startsWith("data:") || /^https:\/\//i.test(posterRef))) {
+    posterRef = await ingestImage(rt, posterRef, memoryOnly);
+  }
+  const out: GeneratedVideo = { ...item, ref, mime };
+  if (posterRef !== undefined) out.posterRef = posterRef;
+  return out;
+}
+
 /* ═════════════════════════ generateOnce */
 
 export interface GenerateResult {
@@ -131,6 +204,11 @@ export async function generateOnce(rt: Runtime, run: ActiveRun, opts: ToolSetOpt
     reasoning: "",
     reasoningDetails: [] as ReasoningDetail[],
     images: [] as string[],
+    audio: [] as GeneratedAudio[],
+    videos: [] as GeneratedVideo[],
+    decision: undefined as DecisionResult | undefined,
+    embedding: undefined as EmbeddingResult | undefined,
+    rerank: undefined as RerankResult | undefined,
     toolCalls: [] as ToolCall[],
     annotations: [] as Annotation[],
     logprobs: [] as TokenLogprob[],
@@ -143,6 +221,11 @@ export async function generateOnce(rt: Runtime, run: ActiveRun, opts: ToolSetOpt
     reasoning: acc.reasoning || undefined,
     reasoningDetails: acc.reasoningDetails.length ? acc.reasoningDetails : undefined,
     images: acc.images.length ? acc.images : undefined,
+    audio: acc.audio.length ? acc.audio : undefined,
+    videos: acc.videos.length ? acc.videos : undefined,
+    decision: acc.decision,
+    embedding: acc.embedding,
+    rerank: acc.rerank,
     toolCalls: acc.toolCalls.length ? acc.toolCalls : undefined,
     annotations: acc.annotations.length ? acc.annotations : undefined,
     logprobs: acc.logprobs.length ? acc.logprobs : undefined,
@@ -187,10 +270,25 @@ export async function generateOnce(rt: Runtime, run: ActiveRun, opts: ToolSetOpt
         if (d.reasoning) acc.reasoning += d.reasoning;
         if (d.reasoningDetails?.length) acc.reasoningDetails.push(...d.reasoningDetails);
         if (d.images?.length) acc.images.push(...d.images);
+        if (d.audio?.length) acc.audio.push(...d.audio);
+        if (d.videos?.length) acc.videos.push(...d.videos);
+        if (d.decision !== undefined) acc.decision = d.decision;
+        if (d.embedding !== undefined) acc.embedding = d.embedding;
+        if (d.rerank !== undefined) acc.rerank = d.rerank;
         if (d.toolCalls) acc.toolCalls = d.toolCalls;
         if (d.annotations?.length) acc.annotations.push(...d.annotations);
         if (d.logprobs?.length) acc.logprobs.push(...d.logprobs);
-        if (d.content || d.reasoning || d.toolCalls?.length || d.images?.length) {
+        if (
+          d.content ||
+          d.reasoning ||
+          d.toolCalls?.length ||
+          d.images?.length ||
+          d.audio?.length ||
+          d.videos?.length ||
+          d.decision ||
+          d.embedding ||
+          d.rerank
+        ) {
           gotDelta = true;
           if (ttft === undefined) ttft = rt.now() - t0;
         }
@@ -204,11 +302,33 @@ export async function generateOnce(rt: Runtime, run: ActiveRun, opts: ToolSetOpt
     });
     const images: string[] = [];
     for (const img of acc.images) images.push(await ingestImage(rt, img, incognito));
-    const empty = !acc.content && !acc.toolCalls.length && !acc.images.length && !acc.reasoning;
+    const audio: GeneratedAudio[] = [];
+    for (const a of acc.audio) audio.push(await ingestAudio(rt, a, incognito));
+    const videos: GeneratedVideo[] = [];
+    for (const v of acc.videos) videos.push(await ingestVideo(rt, v, incognito));
+    const empty =
+      !acc.content &&
+      !acc.toolCalls.length &&
+      !acc.images.length &&
+      !acc.audio.length &&
+      !acc.videos.length &&
+      !acc.decision &&
+      !acc.embedding &&
+      !acc.rerank &&
+      !acc.reasoning;
     const finalStats: MessageStats = { ...stats, ref: stats.ref ?? ref, durationMs: rt.now() - t0 };
     if (ttft !== undefined) finalStats.ttftMs = ttft;
     const error = empty ? `Empty response${stats.finishReason ? ` (finish_reason: ${stats.finishReason})` : ""}` : undefined;
-    const msg = finishStream({ ...snapshot(), images: images.length ? images : undefined, pending: undefined, stats: finalStats, error, errorCode: empty ? "empty" : undefined });
+    const msg = finishStream({
+      ...snapshot(),
+      images: images.length ? images : undefined,
+      audio: audio.length ? audio : undefined,
+      videos: videos.length ? videos : undefined,
+      pending: undefined,
+      stats: finalStats,
+      error,
+      errorCode: empty ? "empty" : undefined,
+    });
     if (!incognito) saveDebug(convId, asst.id, res.request, res.response);
     recordUsage(convId, msg, rt.budget);
     if (empty) return { ok: false, aborted: false, error, msg, ts: built.ts };
@@ -218,7 +338,16 @@ export async function generateOnce(rt: Runtime, run: ActiveRun, opts: ToolSetOpt
     const pe = providerErrorOf(e);
     const finalStats: MessageStats = { ...stats, ref: stats.ref ?? ref, durationMs: rt.now() - t0, finishReason: aborted ? "stopped" : stats.finishReason };
     if (ttft !== undefined) finalStats.ttftMs = ttft;
-    const error = aborted ? (acc.content ? undefined : "Stopped") : (pe?.message ?? errText(e));
+    const hasOutput = !!(
+      acc.content ||
+      acc.images.length ||
+      acc.audio.length ||
+      acc.videos.length ||
+      acc.decision ||
+      acc.embedding ||
+      acc.rerank
+    );
+    const error = aborted ? (hasOutput ? undefined : "Stopped") : (pe?.message ?? errText(e));
     const errorCode = aborted ? undefined : gotDelta ? "stream_dropped" : (pe?.code ?? "unknown");
     const msg = finishStream({ ...snapshot(), pending: undefined, stats: finalStats, error, errorCode });
     if (!aborted && !incognito) {

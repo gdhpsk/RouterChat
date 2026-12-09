@@ -1,13 +1,27 @@
 // Builds the ChatRequest of one model call: model resolution, system prompt, tool set, history path (screenshot
 // pruning), blob resolution.
-import type { Attachment, ChatMessage, Conversation, ModelRef } from "../core/types";
+import type { Attachment, ChatMessage, Conversation, Dialect, ModelRef } from "../core/types";
 import { resolveBlobForApi } from "../state/actions";
-import type { ChatRequest } from "../providers/types";
+import type { CanonicalParams, ChatRequest } from "../providers/types";
 import { pruneScreenshots } from "./tools/computer";
 import { pruneOldToolResults } from "./contextGuard";
 import { buildToolSet, type ToolSet, type ToolSetOpts } from "./toolset";
 import { joinSystem, systemParts, type SystemPart } from "./system";
 import { settings, type Runtime } from "./runtime";
+
+export const SPECIALIZED_DIALECTS: ReadonlySet<Dialect> = new Set<Dialect>([
+  "decisions",
+  "speech",
+  "transcription",
+  "embeddings",
+  "rerank",
+  "video",
+  "image",
+]);
+
+export function isSpecializedDialect(dialect: Dialect | undefined): boolean {
+  return !!dialect && SPECIALIZED_DIALECTS.has(dialect);
+}
 
 export interface BuiltRequest {
   request: ChatRequest;
@@ -80,11 +94,11 @@ export async function buildRequest(
 ): Promise<BuiltRequest> {
   const ref = opts.model || conv.model;
   const ctxLen = contextLengthOf(rt, ref);
-  const ts = await buildToolSet(rt, conv, opts);
-  const parts = opts.systemOverride !== undefined ? [] : await systemParts(rt, conv, ts, path, ctxLen);
+  let ts = await buildToolSet(rt, conv, opts);
+  let parts = opts.systemOverride !== undefined ? [] : await systemParts(rt, conv, ts, path, ctxLen);
   const system = opts.systemOverride ?? joinSystem(parts);
   const messages = await resolveHistory(path, ctxLen);
-  const request = rt.providers.buildChatRequest({
+  let request = rt.providers.buildChatRequest({
     ref,
     system,
     messages,
@@ -94,5 +108,36 @@ export async function buildRequest(
     convId: conv.id,
     stream: opts.stream,
   });
+  if (isSpecializedDialect(request.dialect)) {
+    const own = conv.systemPrompt?.trim() ?? "";
+    parts =
+      opts.systemOverride !== undefined
+        ? []
+        : own
+          ? [{ source: "conversation", label: "Chat instructions", text: own, editTarget: { kind: "conversation" } }]
+          : [];
+    const plainSystem = opts.systemOverride ?? own;
+    ts = { harness: false, mode: ts.mode, defs: [], local: new Set(), mcp: new Map(), mcpRefs: [], computer: null };
+    const cleanReq = rt.providers.buildChatRequest({
+      ref,
+      system: plainSystem,
+      messages,
+      params: conv.params,
+      webSearch: false,
+      tools: [],
+      convId: conv.id,
+      stream: opts.stream,
+    });
+    request = { ...cleanReq, tools: [] };
+  }
+  const decisionQuestions = conv.decisionRubric?.questions;
+  const hasDecisionQuestions = !!decisionQuestions && Object.keys(decisionQuestions).length > 0;
+  const hasRerankDocs = !!conv.rerankDocs && conv.rerankDocs.length > 0;
+  if (hasDecisionQuestions || hasRerankDocs) {
+    const params: CanonicalParams = { ...request.params };
+    if (hasDecisionQuestions) params.decisionQuestions = decisionQuestions;
+    if (hasRerankDocs) params.rerankDocs = conv.rerankDocs;
+    request = { ...request, params };
+  }
   return { request, ts, parts };
 }

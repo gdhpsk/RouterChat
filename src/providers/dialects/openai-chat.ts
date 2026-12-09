@@ -1,6 +1,6 @@
 // Chat Completions dialect (OpenRouter, OpenAI fallback, Groq, DeepSeek, Mistral, Together, Fireworks, Cerebras,
 // Gemini compat, Ollama, LM Studio, generic servers). Generalised port of the v0.3 SSE parser (legacy src/api.ts).
-import type { Annotation, ChatMessage, MessageStats, ModelInfo, ProviderKind, ReasoningDetail, StreamDelta, TokenLogprob, ToolCall } from "../../core/types";
+import type { Annotation, ChatMessage, GeneratedAudio, GeneratedVideo, MessageStats, ModelInfo, ProviderKind, ReasoningDetail, StreamDelta, TokenLogprob, ToolCall } from "../../core/types";
 import { deepMerge, isPlainObject } from "../../params/state";
 import { DEF_BY_KIND, type ProviderDefImpl } from "../defs";
 import { errorFromHttp, errorFromObject } from "../errors";
@@ -8,7 +8,8 @@ import { resolveProvider } from "../lookup";
 import { ThinkTagSplitter, clampEffort, detailsText, filterReasoningDetails, messageProviderId, tagDetails } from "../reasoning";
 import { createToolIdMapper, toOpenAITool } from "../toolschema";
 import type { CanonicalParams, ChatRequest, DialectAdapter, ParserOut, ProviderContext, ProviderQuirks, StreamParser, WireRequest } from "../types";
-import { asArray, asNumber, asRecord, asString, dataUrlBase64, joinUrl, redactForDebug } from "../util";
+import { asArray, asNumber, asRecord, asString, dataUrlBase64, dataUrlMime, joinUrl, redactForDebug } from "../util";
+import { base64ToBytes, bytesToBase64, concatBytes, detectAudioMagic, detectAudioMime, pcm16ToWavBytes } from "./_media";
 
 type Json = Record<string, unknown>;
 
@@ -64,6 +65,9 @@ function userContent(m: ChatMessage, kind: ProviderKind, model: ModelInfo | unde
       const native = AUDIO_KINDS.has(kind) || modelReads(model, "audio") === true;
       if (native && url) media.push({ type: "input_audio", input_audio: { data: dataUrlBase64(url), format: audioFormat(a.mime) } });
       else notes.push(`[Audio "${a.name}" not sent: this provider can't take audio]`);
+    } else if (a.kind === "video") {
+      if (url) media.push({ type: "video_url", video_url: { url } });
+      else notes.push(`[Video "${a.name}" could not be loaded]`);
     }
   }
   if (notes.length) text += `\n\n${notes.join("\n")}`;
@@ -273,7 +277,16 @@ function applyParams(body: Json, req: ChatRequest, target: Target): void {
   set("verbosity", p.verbosity);
   set("logprobs", p.logprobs);
   if (p.topLogprobs !== undefined && p.logprobs !== false) body.top_logprobs = p.topLogprobs;
-  if (p.modalities?.length) body.modalities = p.modalities;
+  if (p.modalities?.length) body.modalities = [...p.modalities];
+  if (p.audio || p.modalities?.includes("audio")) {
+    const mods = Array.isArray(body.modalities) ? [...(body.modalities as string[])] : ["text", "audio"];
+    if (!mods.includes("audio")) mods.push("audio");
+    body.modalities = mods;
+    body.audio = {
+      voice: p.audio?.voice ?? "alloy",
+      format: req.stream ? "pcm16" : (p.audio?.format ?? "wav"),
+    };
+  }
   if (p.imageConfig) {
     const ic: Json = {};
     if (p.imageConfig.aspectRatio) ic.aspect_ratio = p.imageConfig.aspectRatio;
@@ -387,10 +400,33 @@ function imageUrls(images: unknown): string[] | undefined {
   return list.length ? list : undefined;
 }
 
-/** Splits Mistral-style content chunk arrays into text and thinking. */
-function contentChunks(content: unknown[]): { text: string; thinking: string } {
+function videoItems(videos: unknown): GeneratedVideo[] | undefined {
+  const list: GeneratedVideo[] = [];
+  for (const v of asArray(videos)) {
+    if (typeof v === "string" && v) {
+      list.push({ ref: v, mime: dataUrlMime(v) || "video/mp4" });
+      continue;
+    }
+    const r = asRecord(v);
+    if (!r) continue;
+    const ref = asString(asRecord(r.video_url)?.url) ?? asString(r.url) ?? asString(r.ref);
+    if (!ref) continue;
+    const mime = asString(r.mime) ?? (dataUrlMime(ref) || "video/mp4");
+    const item: GeneratedVideo = { ref, mime };
+    const dur = asNumber(r.durationSec) ?? asNumber(r.duration);
+    if (dur !== undefined) item.durationSec = dur;
+    const poster = asString(r.posterRef) ?? asString(r.poster_url);
+    if (poster) item.posterRef = poster;
+    list.push(item);
+  }
+  return list.length ? list : undefined;
+}
+
+/** Splits Mistral-style content chunk arrays into text, thinking, and inline video parts. */
+function contentChunks(content: unknown[]): { text: string; thinking: string; videos: GeneratedVideo[] } {
   let text = "";
   let thinking = "";
+  const videos: GeneratedVideo[] = [];
   for (const c of content) {
     const r = asRecord(c);
     if (!r) {
@@ -401,9 +437,12 @@ function contentChunks(content: unknown[]): { text: string; thinking: string } {
       const t = r.thinking;
       if (typeof t === "string") thinking += t;
       else for (const x of asArray(t)) thinking += asString(asRecord(x)?.text) ?? (typeof x === "string" ? x : "");
+    } else if (r.type === "video_url" || r.type === "video") {
+      const url = asString(asRecord(r.video_url)?.url) ?? asString(r.url);
+      if (url) videos.push({ ref: url, mime: asString(r.mime) ?? (dataUrlMime(url) || "video/mp4") });
     } else if (r.type === "text" || typeof r.text === "string") text += asString(r.text) ?? "";
   }
-  return { text, thinking };
+  return { text, thinking, videos };
 }
 
 export class OpenAIChatParser implements StreamParser {
@@ -413,13 +452,19 @@ export class OpenAIChatParser implements StreamParser {
   private readonly fields: ("reasoning" | "reasoning_content")[];
   private readonly echo: boolean;
   private readonly salt = Math.random().toString(36).slice(2, 8);
+  private readonly audioFormatHint?: string;
+  private audioId?: string;
+  private audioExpiresAt?: number;
+  private audioTranscript = "";
+  private audioChunks: Uint8Array[] = [];
   /** OpenRouter debug echo objects (raw view) */
   readonly debug: unknown[] = [];
 
-  constructor(quirks: ProviderQuirks) {
+  constructor(quirks: ProviderQuirks, audioFormatHint?: string) {
     this.splitter = quirks.thinkTags ? new ThinkTagSplitter() : null;
     this.fields = quirks.reasoningFields ?? ["reasoning", "reasoning_content"];
     this.echo = !!quirks.echoReasoningContent;
+    this.audioFormatHint = audioFormatHint;
   }
 
   push(ev: { event?: string; data: string }): ParserOut[] {
@@ -457,22 +502,24 @@ export class OpenAIChatParser implements StreamParser {
       if (typeof ch.finish_reason === "string") meta.finishReason = ch.finish_reason;
       if (typeof ch.native_finish_reason === "string") meta.nativeFinishReason = ch.native_finish_reason;
       const d = asRecord(whole ? ch.message : ch.delta) ?? asRecord(ch.delta) ?? asRecord(ch.message) ?? {};
-      const delta = this.deltaFrom(d, ch);
+      const delta = this.deltaFrom(d, ch, whole);
       if (Object.keys(delta).length) out.push({ delta });
     }
     if (Object.keys(meta).length) out.push({ meta });
     return out;
   }
 
-  private deltaFrom(d: Json, ch: Json): StreamDelta {
+  private deltaFrom(d: Json, ch: Json, whole: boolean): StreamDelta {
     const delta: StreamDelta = {};
     let content = "";
     let reasoning = "";
+    const videos: GeneratedVideo[] = [];
     if (typeof d.content === "string") content = d.content;
     else if (Array.isArray(d.content)) {
       const c = contentChunks(d.content);
       content = c.text;
       reasoning += c.thinking;
+      if (c.videos.length) videos.push(...c.videos);
     }
     if (typeof d.refusal === "string" && d.refusal) content += d.refusal;
     if (content && this.splitter) {
@@ -488,6 +535,51 @@ export class OpenAIChatParser implements StreamParser {
         break;
       }
     }
+    const aud = asRecord(d.audio);
+    if (aud) {
+      const id = asString(aud.id);
+      const expiresAt = asNumber(aud.expires_at);
+      const transcript = asString(aud.transcript);
+      const data = asString(aud.data);
+      if (whole) {
+        if (!content && transcript) content = transcript;
+        if (data) {
+          let ref: string;
+          let mime: string;
+          if (data.startsWith("data:") || data.startsWith("http://") || data.startsWith("https://")) {
+            ref = data;
+            mime = dataUrlMime(data) || "audio/wav";
+          } else {
+            const bytes = base64ToBytes(data);
+            const magic = detectAudioMagic(bytes);
+            if (!magic && (this.audioFormatHint === "pcm16" || this.audioFormatHint === "pcm")) {
+              const wav = pcm16ToWavBytes(bytes, 24000, 1);
+              mime = "audio/wav";
+              ref = `data:audio/wav;base64,${bytesToBase64(wav)}`;
+            } else {
+              mime = magic ?? detectAudioMime(bytes, this.audioFormatHint);
+              ref = `data:${mime};base64,${data}`;
+            }
+          }
+          const clip: GeneratedAudio = { ref, mime };
+          if (transcript) clip.transcript = transcript;
+          if (id) clip.id = id;
+          if (expiresAt !== undefined) clip.expiresAt = expiresAt;
+          delta.audio = [clip];
+        }
+      } else {
+        if (id) this.audioId = id;
+        if (expiresAt !== undefined) this.audioExpiresAt = expiresAt;
+        if (transcript) {
+          this.audioTranscript += transcript;
+          if (!content) content += transcript;
+        }
+        if (data) {
+          const bytes = base64ToBytes(data);
+          if (bytes.length) this.audioChunks.push(bytes);
+        }
+      }
+    }
     if (content) delta.content = content;
     if (reasoning) delta.reasoning = reasoning;
     if (Array.isArray(d.reasoning_details) && d.reasoning_details.length) {
@@ -496,6 +588,9 @@ export class OpenAIChatParser implements StreamParser {
     }
     const imgs = imageUrls(d.images);
     if (imgs) delta.images = imgs;
+    const vids = videoItems(d.videos);
+    if (vids) videos.push(...vids);
+    if (videos.length) delta.videos = videos;
     if (Array.isArray(d.annotations) && d.annotations.length) delta.annotations = d.annotations as Annotation[];
     const lp = asRecord(ch.logprobs);
     if (lp && Array.isArray(lp.content) && lp.content.length) delta.logprobs = lp.content as TokenLogprob[];
@@ -552,12 +647,22 @@ export class OpenAIChatParser implements StreamParser {
       out.push({ delta: { reasoningDetails: [{ type: "reasoning.text", text: this.hidden, format: "deepseek-reasoning-content" }] } });
       this.hidden = "";
     }
+    if (this.audioChunks.length) {
+      const pcm = concatBytes(this.audioChunks);
+      this.audioChunks = [];
+      const wav = pcm16ToWavBytes(pcm, 24000, 1);
+      const clip: GeneratedAudio = { ref: `data:audio/wav;base64,${bytesToBase64(wav)}`, mime: "audio/wav" };
+      if (this.audioTranscript) clip.transcript = this.audioTranscript;
+      if (this.audioId) clip.id = this.audioId;
+      if (this.audioExpiresAt !== undefined) clip.expiresAt = this.audioExpiresAt;
+      out.push({ delta: { audio: [clip] } });
+    }
     return out;
   }
 }
 
 function createParser(req: ChatRequest): OpenAIChatParser {
-  return new OpenAIChatParser(targetFor(req).quirks);
+  return new OpenAIChatParser(targetFor(req).quirks, req.params.audio?.format);
 }
 
 function parseResponse(json: unknown, req: ChatRequest): ParserOut[] {

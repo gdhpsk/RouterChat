@@ -5,7 +5,7 @@ import { asNumber } from "../util";
 import { isChatId, listOpenAICompat, type ProviderDefImpl } from "./_shared";
 
 const GROQ_PARAMS: CanonicalParam[] = [
-  "temperature", "topP", "frequencyPenalty", "presencePenalty", "seed", "maxTokens", "stop", "reasoning", "responseFormat",
+  "temperature", "topP", "frequencyPenalty", "presencePenalty", "seed", "maxTokens", "stop", "speech", "reasoning", "responseFormat",
   "tools", "toolChoice", "parallelToolCalls", "serviceTier", "user",
 ];
 
@@ -17,13 +17,29 @@ export const groqDef: ProviderDefImpl = {
   kind: "groq",
   label: "Groq",
   defaultBaseUrl: "https://api.groq.com/openai/v1",
-  dialects: ["openai-chat"],
-  paths: { "openai-chat": "/chat/completions" },
+  dialects: ["openai-chat", "speech", "transcription", "embeddings", "image"],
+  paths: {
+    "openai-chat": "/chat/completions",
+    speech: "/audio/speech",
+    transcription: "/audio/transcriptions",
+    embeddings: "/embeddings",
+    image: "/images/generations",
+  },
   auth: { type: "bearer" },
   keyUrl: "https://console.groq.com/keys",
   docsUrl: "https://console.groq.com/docs",
   quirks: { reasoningFields: ["reasoning"], streamUsageOption: true },
   params: { canonical: GROQ_PARAMS, groups: ["Groq"] },
+  chooseDialect(model, cfg) {
+    const out = model?.caps.output;
+    if (out) {
+      if (out.includes("transcription")) return "transcription";
+      if (out.includes("speech")) return "speech";
+      if (out.includes("embeddings")) return "embeddings";
+      if (out.includes("image") && !out.includes("text")) return "image";
+    }
+    return cfg.dialect ?? "openai-chat";
+  },
   listModels: (ctx) =>
     listOpenAICompat(ctx, {
       filter: (id, raw) => isChatId(id) && raw.active !== false && !/playai|orpheus|distil-whisper|prompt-guard|safeguard/i.test(id),
@@ -34,6 +50,8 @@ export const groqDef: ProviderDefImpl = {
       },
     }).then((list) => list.map((m) => ({ ...m, caps: { ...m.caps, maxOutput: m.top_provider?.max_completion_tokens ?? m.caps.maxOutput } }))),
   refine(m) {
+    if (/whisper/i.test(m.id)) return { ...m, caps: { ...m.caps, input: ["audio"], output: ["transcription"] } };
+    if (/playai|orpheus|-tts/i.test(m.id)) return { ...m, caps: { ...m.caps, output: ["speech"] } };
     if (GPT_OSS.test(m.id)) return { ...m, caps: { ...m.caps, reasoning: effortReasoning(["low", "medium", "high"], false) } };
     if (/qwen3|qwq/i.test(m.id)) return { ...m, caps: { ...m.caps, reasoning: m.caps.reasoning ?? { control: "toggle", canDisable: true, visible: "full" } } };
     if (/deepseek-r1|magistral/i.test(m.id)) return { ...m, caps: { ...m.caps, reasoning: m.caps.reasoning ?? { control: "fixed", canDisable: false, visible: "full" } } };

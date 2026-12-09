@@ -18,6 +18,7 @@ export interface SupportInfo {
  */
 export const UNGATED_PARAMS: ReadonlySet<CanonicalParam> = new Set<CanonicalParam>([
   "maxTokens", "user", "serviceTier", "webSearch", "promptCache", "modalities", "imageConfig",
+  "audio", "speech", "videoConfig", "rerankTopN", "embeddingDimensions",
 ]);
 
 const asArray = (k?: string | string[]): string[] => (k === undefined ? [] : Array.isArray(k) ? k : [k]);

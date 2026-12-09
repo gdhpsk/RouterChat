@@ -54,6 +54,23 @@ export async function inlineMessage(m: ChatMessage): Promise<ChatMessage> {
     );
   }
   if (m.images) out.images = await Promise.all(m.images.map(inlineRef));
+  if (m.audio) {
+    out.audio = await Promise.all(
+      m.audio.map(async (a) => ({
+        ...a,
+        ref: await inlineRef(a.ref),
+      })),
+    );
+  }
+  if (m.videos) {
+    out.videos = await Promise.all(
+      m.videos.map(async (v) => {
+        const next = { ...v, ref: await inlineRef(v.ref) };
+        if (next.posterRef) next.posterRef = await inlineRef(next.posterRef);
+        return next;
+      }),
+    );
+  }
   if (m.toolImages) out.toolImages = await Promise.all(m.toolImages.map(inlineRef));
   if (m.toolMeta && (m.toolMeta.previousRef !== undefined || m.toolMeta.afterRef)) {
     const meta: Record<string, unknown> = { ...m.toolMeta };
@@ -176,6 +193,37 @@ export function conversationToMarkdown(c: Conversation, path: ChatMessage[]): st
     lines.push(`## ${m.summary ? "Summary" : roleTitle(m)}`, "");
     if (m.reasoning) lines.push("<details><summary>Reasoning</summary>", "", m.reasoning, "", "</details>", "");
     if (m.content) lines.push(m.content, "");
+    if (m.audio?.length) {
+      for (const a of m.audio) {
+        lines.push(`_Audio (${a.mime})${a.transcript ? `: ${a.transcript}` : ""}_`, "");
+      }
+    }
+    if (m.videos?.length) {
+      for (const v of m.videos) {
+        const dur = v.durationSec !== undefined ? `, ${v.durationSec}s` : "";
+        lines.push(`_Video (${v.mime}${dur})_`, "");
+      }
+    }
+    if (m.decision) {
+      lines.push("### Decision evaluation", "");
+      for (const [k, ans] of Object.entries(m.decision.answers)) {
+        const val = ans.type === "score" ? `${ans.score}` : ans.type === "noul" ? `${ans.noul}` : ans.choice;
+        const conf = ans.confidence !== undefined ? ` (${Math.round(ans.confidence * 100)}%)` : "";
+        lines.push(`- **${k}**: ${val}${conf}`);
+      }
+      lines.push("");
+    }
+    if (m.embedding) {
+      lines.push(`_Embeddings: ${m.embedding.items.length} vector${m.embedding.items.length === 1 ? "" : "s"} (${m.embedding.dimensions}d)_`, "");
+    }
+    if (m.rerank) {
+      lines.push(`### Reranked results (${m.rerank.results.length})`, "");
+      for (const r of m.rerank.results) {
+        const snippet = r.document.replace(/\s+/g, " ").trim();
+        lines.push(`1. (${r.relevanceScore.toFixed(3)}) ${snippet.length > 200 ? snippet.slice(0, 199) + "…" : snippet}`);
+      }
+      lines.push("");
+    }
     if (m.toolCalls?.length) for (const t of m.toolCalls) lines.push("```json", `// tool call: ${t.function.name}`, t.function.arguments, "```", "");
     if (m.attachments?.length) lines.push(`_Attachments: ${m.attachments.map((a) => a.name).join(", ")}_`, "");
     if (m.error) lines.push(`> Error: ${m.error}`, "");

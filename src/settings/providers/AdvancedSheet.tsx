@@ -23,6 +23,13 @@ const DIALECT_LABEL: Record<Dialect, string> = {
   "openai-responses": "OpenAI Responses",
   anthropic: "Anthropic Messages",
   gemini: "Google Gemini",
+  decisions: "OpenRouter Decisions",
+  speech: "Text-to-Speech (Speech)",
+  transcription: "Speech-to-Text (Transcription)",
+  embeddings: "Embeddings",
+  rerank: "Rerank",
+  video: "Video Generation",
+  image: "Image Generation",
 };
 
 /** OpenRouter attribution headers get their own fields (moved here from v0.3's general settings) */

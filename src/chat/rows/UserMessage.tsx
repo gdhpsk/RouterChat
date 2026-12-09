@@ -5,6 +5,7 @@ import type { ChatMessage, ConvMode } from "../../core/types";
 import { useRun, useSettings } from "../../state/hooks";
 import { IconButton, Menu, type MenuItem } from "../../ui";
 import { Attachments, VersionPager } from "./parts";
+import { UserVideoAttachment } from "./MediaBlocks";
 import { branch, copyMessage, deleteWithUndo, editMessage, rewind } from "./actions";
 import { InlineEditor } from "./InlineEditor";
 
@@ -39,9 +40,20 @@ export const UserMessage = memo(function UserMessage({ msg, mode, enter }: { msg
     { id: "delete", label: "Delete", icon: "trash", danger: true, disabled: running, onSelect: () => deleteWithUndo(convId, msg.id) },
   ];
 
+  const allAttachments = msg.attachments ?? [];
+  const videoAttachments = allAttachments.filter((a) => a.kind === "video");
+  const otherAttachments = allAttachments.filter((a) => a.kind !== "video");
+
   return (
     <div className={`ch-msg ch-msg--user${animate ? " ch-enter" : ""}`} data-msg-id={msg.id}>
-      {msg.attachments?.length ? <Attachments items={msg.attachments} /> : null}
+      {otherAttachments.length > 0 ? <Attachments items={otherAttachments} /> : null}
+      {videoAttachments.length > 0 ? (
+        <div className="ch-user-videos">
+          {videoAttachments.map((a) => (
+            <UserVideoAttachment key={a.id} attachment={a} />
+          ))}
+        </div>
+      ) : null}
       {msg.via && <div className="ch-via">from {msg.via.deviceName}</div>}
       {editing ? (
         <div className="ch-user-editor">

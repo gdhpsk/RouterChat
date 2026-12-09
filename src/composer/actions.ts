@@ -9,6 +9,7 @@ import { fullAccessConfirmed } from "./bus";
 import { fullAccessSessionKey, needsFullAccessConfirm, nextPermission, toggleConnector } from "./logic/permission";
 import { writeThink, type ThinkValue } from "./logic/think";
 import { writeImageMode, writeImageOption, K_ASPECT, K_SIZE } from "./logic/imageMode";
+import { writeAudioReplyMode, writeAudioVoice, writeSpeechParam, writeVideoParam } from "./logic/modality";
 
 export function getConv(convId: string | null | undefined): Conversation | undefined {
   return convId ? convStore.get().byId[convId] : undefined;
@@ -129,4 +130,20 @@ export function setImageMode(convId: string, on: boolean): void {
 
 export function setImageOption(convId: string, which: "aspect" | "size", value: string | null): void {
   patchParams(convId, (p) => writeImageOption(p, which === "aspect" ? K_ASPECT : K_SIZE, value));
+}
+
+export function setSpeechParam(convId: string, which: "voice" | "format" | "speed", value: string | number | null): void {
+  patchParams(convId, (p) => writeSpeechParam(p, which, value));
+}
+
+export function setVideoParam(convId: string, which: "duration" | "resolution" | "aspectRatio", value: string | null): void {
+  patchParams(convId, (p) => writeVideoParam(p, which, value));
+}
+
+export function setAudioReplyMode(convId: string, on: boolean): void {
+  patchParams(convId, (p) => writeAudioReplyMode(p, on));
+}
+
+export function setAudioVoice(convId: string, voice: string | null): void {
+  patchParams(convId, (p) => writeAudioVoice(p, voice));
 }

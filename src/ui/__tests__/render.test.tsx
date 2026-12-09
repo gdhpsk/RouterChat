@@ -59,7 +59,7 @@ describe("primitives render", () => {
   it("every icon renders an svg", () => {
     for (const n of ICON_NAMES) expect(html(<Icon name={n} />)).toMatch(/^<svg[^>]*class="ui-icon"/);
     // the Record<IconName, …> in icons.tsx makes TypeScript enforce completeness; 97 names in §4.5
-    expect(new Set(ICON_NAMES).size).toBe(97);
+    expect(new Set(ICON_NAMES).size).toBe(100);
     expect(html(<Icon name="check" title="Done" />)).toContain('aria-label="Done"');
   });
 

@@ -87,7 +87,7 @@ function routes(extra: (req: NetRequest) => FakeReply | null = () => null) {
     if (u.host === "openrouter.ai" && u.pathname === "/api/v1/key") return json(200, { data: { label: "k", limit: null, usage: 1.5, is_free_tier: false } });
     if (u.host === "openrouter.ai" && u.pathname === "/api/v1/credits") return json(200, { data: { total_credits: 10, total_usage: 2.5 } });
     if (u.host === "openrouter.ai" && u.pathname === "/api/v1/providers") return json(200, { data: [{ name: "B", slug: "b" }, { name: "A", slug: "a" }] });
-    if (u.pathname.endsWith("/models")) return json(200, { data: [{ id: "openai/gpt-oss-120b" }, { id: "llama-3.3-70b-versatile" }] });
+    if (u.host !== "openrouter.ai" && u.pathname.endsWith("/models")) return json(200, { data: [{ id: "openai/gpt-oss-120b" }, { id: "llama-3.3-70b-versatile" }] });
     return json(404, { error: { message: "not found" } });
   };
 }
@@ -138,7 +138,13 @@ describe("providers.init and settings reactivity", () => {
     });
     await providers.init(fd.deps);
     await whenIdle();
-    const modelCalls = () => net.requests.filter((r) => r.url.endsWith("/models")).map((r) => new URL(r.url).host);
+    const modelCalls = () =>
+      net.requests
+        .filter((r) => {
+          const u = new URL(r.url);
+          return u.host === "openrouter.ai" ? u.pathname === "/api/v1/models" : u.pathname.endsWith("/models");
+        })
+        .map((r) => new URL(r.url).host);
     expect(modelCalls().sort()).toEqual(["api.groq.com", "api.together.xyz", "openrouter.ai"]);
 
     net.requests.length = 0;
